@@ -52,6 +52,7 @@ export interface EmployeeChange {
   id: string;
   name: string;
   data: {
+    email?: string;
     peopleEmployeeId?: string;
     peopleEmail?: string | null;
     designation?: string;
@@ -141,6 +142,8 @@ export function planSync(input: {
 
   const plan: SyncPlan = { update: [], activate: [], deactivate: [], create: [], newDepartments: [], skipped: [] };
 
+  const takenEmails = new Set(input.review.flatMap(r => [r.email, r.peopleEmail]).filter(Boolean).map(norm));
+  const released = new Set<string>();
   // Existing people: follow People.
   const pending: { r: ReviewPerson; p: PeopleRow; change: EmployeeChange }[] = [];
   for (const r of review) {
@@ -151,12 +154,24 @@ export function planSync(input: {
     }
     const data: EmployeeChange["data"] = {};
     const what: string[] = [];
+    const replacement = norm(p.officialEmail);
+    // People sometimes moves a leaver to an archive mailbox and reuses the old mailbox.
+    if (r.peopleEmployeeId === p.id && !p.active && replacement && replacement !== norm(r.email)
+      && (!p.loginEmail || norm(p.loginEmail) === replacement)
+      && !input.review.some(other => other.id !== r.id && [other.email, other.peopleEmail].map(norm).includes(replacement))
+      && !peopleByEmail.get(replacement)?.some(other => other.id !== p.id)) {
+      data.email = replacement;
+      data.peopleEmail = null;
+      released.add(norm(r.email));
+      takenEmails.add(replacement);
+      what.push("archived mailbox");
+    }
     if (r.peopleEmployeeId !== p.id) {
       data.peopleEmployeeId = p.id;
       what.push("linked to People");
     }
     const login = p.loginEmail?.toLowerCase();
-    const wantPeopleEmail = login && login !== r.email.toLowerCase() ? login : null;
+    const wantPeopleEmail = login && login !== (data.email ?? r.email).toLowerCase() ? login : null;
     if ((r.peopleEmail?.toLowerCase() ?? null) !== wantPeopleEmail && (wantPeopleEmail || r.peopleEmail)) {
       data.peopleEmail = wantPeopleEmail;
       what.push("login email");
@@ -179,7 +194,9 @@ export function planSync(input: {
   }
 
   // New people: in People, active, and nobody in Review is them.
-  const takenEmails = new Set(review.flatMap((r) => [r.email, r.peopleEmail]).filter((e): e is string => !!e).map((e) => e.toLowerCase()));
+  for (const email of released) {
+    if (!input.review.some(r => norm(r.peopleEmail) === email)) takenEmails.delete(email);
+  }
   const deptByKey = new Map<string, ReviewDepartment>();
   for (const d of input.departments) deptByKey.set(deptKey(d.orgCode, d.name), d);
   const codesTaken = new Set(input.departments.map((d) => `${d.orgCode}|${d.code.toLowerCase()}`));

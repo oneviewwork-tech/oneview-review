@@ -26,7 +26,7 @@ export default async function AssignmentsPage({
     ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { designation: { contains: q, mode: "insensitive" } }] }
     : {};
 
-  const [employees, templates, scorers, assignedCount, total] = await Promise.all([
+  const [employees, templates, scorers] = await Promise.all([
     prisma.employee.findMany({
       where: {
         isActive: true,
@@ -44,10 +44,10 @@ export default async function AssignmentsPage({
     }),
     prisma.perfTemplate.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.user.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, role: true } }),
-    prisma.perfAssignment.count(),
-    prisma.employee.count({ where: { isActive: true } }),
   ]);
 
+  const assignedCount = employees.filter(e => e.perfAssignment).length;
+  const total = employees.length;
   const showOrg = !scope.organizationId;
 
   return (

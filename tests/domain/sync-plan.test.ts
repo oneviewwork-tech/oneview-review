@@ -31,6 +31,15 @@ const depts: ReviewDepartment[] = [{ id: "d1", name: "Academics", code: "ACAD", 
 const run = (people: PeopleRow[], review: ReviewPerson[], d = depts) => planSync({ people, review, departments: d, scope: ["HACA", "HARISCO"] });
 
 describe("matching", () => {
+  it("frees a reassigned mailbox while preserving the leaver's People ID", () => {
+    const old = person("old", "Former recruiter", { active: false, officialEmail: "archived@co.com" });
+    const joiner = person("new", "New recruiter", { officialEmail: "role@co.com" });
+    const review = emp("history", old.name, { email: joiner.officialEmail, peopleEmployeeId: old.id, isActive: false });
+    const plan = run([old, joiner], [review]);
+    expect(plan.update[0].data.email).toBe(old.officialEmail);
+    expect(plan.create.map(c => c.person.id)).toEqual([joiner.id]);
+  });
+
   it("links by email and fills in the People id", () => {
     const plan = run([person("a", "Neha Prakash")], [emp("a", "Neha")]);
     expect(plan.update[0].data.peopleEmployeeId).toBe("a");

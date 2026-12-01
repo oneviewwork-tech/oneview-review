@@ -166,23 +166,6 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
     await writeAuditEvent(tx, { entityType: "Department", entityId: created.id, action: "DEPARTMENT_CREATED", ...actor, after: { name: d.name }, metadata: meta });
   });
 
-  await inBatches(plan.create, async (tx, { person: p, departmentKey }) => {
-    const created = await tx.employee.create({
-      data: {
-        name: p.name,
-        email: p.officialEmail,
-        organizationId: orgId.get(p.orgCode)!,
-        departmentId: deptId.get(departmentKey)!,
-        designation: p.designation,
-        reportingManagerName: p.manager,
-        peopleEmail: p.loginEmail && p.loginEmail !== p.officialEmail ? p.loginEmail : null,
-        peopleEmployeeId: p.id,
-        isActive: true,
-      },
-    });
-    await writeAuditEvent(tx, { entityType: "Employee", entityId: created.id, action: "EMPLOYEE_CREATED", ...actor, after: { name: p.name, email: p.officialEmail }, metadata: meta });
-  });
-
   await inBatches(plan.update, async (tx, u) => {
     const move = u.moveToDepartmentKey ? deptId.get(u.moveToDepartmentKey) : undefined;
     await tx.employee.update({
@@ -202,6 +185,23 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
         metadata: { ...meta, name: u.name, reason: u.what.join(", ") },
       });
     }
+  });
+
+  await inBatches(plan.create, async (tx, { person: p, departmentKey }) => {
+    const created = await tx.employee.create({
+      data: {
+        name: p.name,
+        email: p.officialEmail,
+        organizationId: orgId.get(p.orgCode)!,
+        departmentId: deptId.get(departmentKey)!,
+        designation: p.designation,
+        reportingManagerName: p.manager,
+        peopleEmail: p.loginEmail && p.loginEmail !== p.officialEmail ? p.loginEmail : null,
+        peopleEmployeeId: p.id,
+        isActive: true,
+      },
+    });
+    await writeAuditEvent(tx, { entityType: "Employee", entityId: created.id, action: "EMPLOYEE_CREATED", ...actor, after: { name: p.name, email: p.officialEmail }, metadata: meta });
   });
 
   // Anyone who isn't in People at all (so there was nothing to update).
@@ -240,8 +240,10 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
     if (e.perfAssignment || !e.peopleEmployeeId || !e.designation) continue;
     const p = byPeopleId.get(e.peopleEmployeeId);
     if (!p?.active) continue;
+    const title = norm(e.designation);
+    const templateName = title === "talent acquisition executive" ? "hr \u2013 talent acquisition" : title;
     const candidates = peers.get(JSON.stringify([e.departmentId, norm(e.designation)]))
-      ?? new Set(templates.filter(t => norm(t.name) === norm(e.designation)).map(t => t.id));
+      ?? new Set(templates.filter(t => [title, templateName].includes(norm(t.name))).map(t => t.id));
     const managers = new Set(p.managerEmails.map(email => byEmail.get(norm(email))).filter((id): id is string => !!id));
     if (candidates.size === 1 && managers.size === 1) {
       assignments.push({ employeeId: e.id, templateId: [...candidates][0], scorerUserId: [...managers][0] });
