@@ -14,10 +14,11 @@ export async function syncPeopleNow(): Promise<ActionResult> {
   revalidatePath("/overview");
 
   const parts = [
+    r.assigned && `${r.assigned} scorecards assigned`,
     r.created && `${r.created} new`,
     r.activated && `${r.activated} reactivated`,
     r.deactivated && `${r.deactivated} marked inactive`,
   ].filter(Boolean);
-  const tail = r.skipped.length ? ` ${r.skipped.length} couldn't be added (no department in People).` : "";
+  const tail = r.skipped.length ? ` ${r.skipped.length} couldn't be added.` : "";
   return ok(undefined, parts.length ? `Synced with People: ${parts.join(", ")}.${tail}` : `Already up to date with People.${tail}`);
 }

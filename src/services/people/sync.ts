@@ -35,24 +35,27 @@ interface PeopleSql {
   department: string | null;
   departmentCode: string | null;
   designation: string | null;
+  managerLogin: string | null;
+  managerOfficial: string | null;
   mgrFirst: string | null;
   mgrLast: string | null;
   loginEmail: string | null;
 }
 
 /** Read-only: ONEVIEW People's employees, from its `public` tables. */
-async function loadPeopleRows(SYNC_ORGS: string[]): Promise<PeopleRow[]> {
+async function loadPeopleRows(SYNC_ORGS: string[]): Promise<(PeopleRow & { managerEmails: string[] })[]> {
   const rows = await prisma.$queryRaw<PeopleSql[]>`
-    SELECT e."id", e."firstName", e."lastName", lower(e."officialEmail") AS "officialEmail",
+    SELECT e."id", e."firstName", e."lastName", coalesce(nullif(lower(trim(e."officialEmail")), ''), lower(trim(u."email")), '') AS "officialEmail",
            e."employmentStatus"::text AS "status", e."archivedAt", o."code" AS "orgCode",
            dep."name" AS "department", dep."code" AS "departmentCode", d."title" AS "designation",
-           m."firstName" AS "mgrFirst", m."lastName" AS "mgrLast", lower(u."email") AS "loginEmail"
+           lower(mu."email") AS "managerLogin", lower(m."officialEmail") AS "managerOfficial", m."firstName" AS "mgrFirst", m."lastName" AS "mgrLast", lower(u."email") AS "loginEmail"
     FROM "public"."Employee" e
     JOIN "public"."Organization" o ON o."id" = e."organizationId"
     LEFT JOIN "public"."Department" dep ON dep."id" = e."departmentId"
     LEFT JOIN "public"."Designation" d ON d."id" = e."designationId"
     LEFT JOIN "public"."Employee" m ON m."id" = e."reportingManagerId"
     LEFT JOIN "public"."User" u ON u."employeeId" = e."id"
+    LEFT JOIN "public"."User" mu ON mu."employeeId" = m."id"
     WHERE o."code" = ANY(${SYNC_ORGS}::text[])
   `;
   return rows.map((r) => ({
@@ -64,6 +67,7 @@ async function loadPeopleRows(SYNC_ORGS: string[]): Promise<PeopleRow[]> {
     department: r.department,
     departmentCode: r.departmentCode,
     designation: r.designation,
+    managerEmails: [r.managerLogin, r.managerOfficial].filter((email): email is string => !!email),
     manager: r.mgrFirst ? `${r.mgrFirst} ${r.mgrLast ?? ""}`.trim() : null,
     // Still working here: on notice counts (they are reviewed until they leave).
     active: (r.status === "ACTIVE" || r.status === "ON_NOTICE") && !r.archivedAt,
@@ -71,6 +75,7 @@ async function loadPeopleRows(SYNC_ORGS: string[]): Promise<PeopleRow[]> {
 }
 
 export interface SyncSummary {
+  assigned: number;
   applied: boolean;
   created: number;
   activated: number;
@@ -134,6 +139,7 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
   });
 
   const summary: SyncSummary = {
+    assigned: 0,
     applied: options.apply,
     created: plan.create.length,
     activated: plan.activate.length,
@@ -213,6 +219,36 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
     });
   });
 
+  const [roster, templates, users] = await Promise.all([
+    prisma.employee.findMany({ where: { isActive: true, organization: { code: { in: SYNC_ORGS } } },
+      select: { id: true, departmentId: true, peopleEmployeeId: true, designation: true, perfAssignment: { select: { templateId: true } } } }),
+    prisma.perfTemplate.findMany({ select: { id: true, name: true } }),
+    prisma.user.findMany({ where: { isActive: true }, select: { id: true, email: true } }),
+  ]);
+  const peers = new Map<string, Set<string>>();
+  for (const e of roster) {
+    if (!e.perfAssignment || !e.designation) continue;
+    const key = JSON.stringify([e.departmentId, norm(e.designation)]);
+    const ids = peers.get(key) ?? new Set<string>();
+    ids.add(e.perfAssignment.templateId);
+    peers.set(key, ids);
+  }
+  const byPeopleId = new Map(people.map(p => [p.id, p]));
+  const byEmail = new Map(users.map(u => [norm(u.email), u.id]));
+  const assignments: Prisma.PerfAssignmentCreateManyInput[] = [];
+  for (const e of roster) {
+    if (e.perfAssignment || !e.peopleEmployeeId || !e.designation) continue;
+    const p = byPeopleId.get(e.peopleEmployeeId);
+    if (!p?.active) continue;
+    const candidates = peers.get(JSON.stringify([e.departmentId, norm(e.designation)]))
+      ?? new Set(templates.filter(t => norm(t.name) === norm(e.designation)).map(t => t.id));
+    const managers = new Set(p.managerEmails.map(email => byEmail.get(norm(email))).filter((id): id is string => !!id));
+    if (candidates.size === 1 && managers.size === 1) {
+      assignments.push({ employeeId: e.id, templateId: [...candidates][0], scorerUserId: [...managers][0] });
+    }
+  }
+  const assigned = await prisma.perfAssignment.createMany({ data: assignments, skipDuplicates: true });
+  summary.assigned = assigned.count;
   await writeAuditEvent(prisma, {
     entityType: "PeopleSync",
     entityId: "people",
@@ -220,6 +256,7 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
     ...actor,
     metadata: {
       ...meta,
+      assigned: summary.assigned,
       created: summary.created,
       activated: summary.activated,
       deactivated: summary.deactivated,

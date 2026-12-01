@@ -229,6 +229,10 @@ export function planSync(input: {
 
   for (const p of people) {
     if (claimed.has(p.id) || !p.active) continue;
+    if (!norm(p.officialEmail)) {
+      plan.skipped.push(`${p.name}: missing employee email`);
+      continue;
+    }
     if (takenEmails.has(p.officialEmail.toLowerCase())) {
       plan.skipped.push(`${p.name} <${p.officialEmail}>: that email already belongs to someone in Review; link them by hand`);
       continue;

@@ -25,3 +25,6 @@ export async function GET(request: Request) {
   void _plan;
   return Response.json(summary);
 }
+
+// People can trigger reconciliation after committing an employee change.
+export const POST = GET;
