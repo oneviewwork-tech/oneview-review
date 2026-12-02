@@ -9,7 +9,7 @@ import { parseReviewPeriod } from "@/domain/review/period";
 import { scoreMonth, type RawScores } from "@/domain/performance/engine";
 import { canDecide, canSubmit, mayDecide, periodInPlay, reviewerOf, type ReviewerEdge } from "@/domain/performance/workflow";
 import { getPerformanceAccess, canScore } from "@/services/performance/access";
-import { getVersionForPeriod, kpiDefsOf, MAX_WEEKS, stateOf } from "@/services/performance/data";
+import { getVersionForPeriod, kpiDefsOf, MAX_WEEKS, stateOf, isPeopleDepartmentHead } from "@/services/performance/data";
 import { monthLabel, notify, revisionEmail, submittedEmail } from "@/services/performance/notifications";
 import { runReminders, type ReminderResult } from "@/services/performance/reminders";
 import { notifyInApp } from "@/services/notifications/in-app";
@@ -37,10 +37,8 @@ async function monthSnapshot(employeeId: string, templateId: string, period: Dat
 /**
  * The Team Lead hands a person's month over for review.
  *
- * The reviewer is whoever scores the Team Lead, worked out from the scoring
- * tree right now. If nobody does (the top of the tree), there is nobody to
- * review it and it goes straight to HR as confirmed. Submitting locks the
- * scores until the reviewer decides.
+ * A department head's submission goes straight to HR. Otherwise, whoever
+ * scores the Team Lead reviews it, if there is someone above them.
  */
 export async function submitMonth(employeeId: string, periodValue: string): Promise<ActionResult> {
   const access = await getPerformanceAccess();
@@ -49,7 +47,7 @@ export async function submitMonth(employeeId: string, periodValue: string): Prom
   if (!canScore(access, employeeId)) throw new ForbiddenError("You do not score this person.");
 
   const [assignment, existing, edges] = await Promise.all([
-    prisma.perfAssignment.findUnique({ where: { employeeId }, include: { employee: { select: { name: true } } } }),
+    prisma.perfAssignment.findUnique({ where: { employeeId }, include: { employee: { select: { name: true, peopleEmployeeId: true } } } }),
     prisma.perfReview.findUnique({ where: { employeeId_period: { employeeId, period } } }),
     prisma.perfAssignment.findMany({
       select: { scorerUserId: true, employee: { select: { email: true, peopleEmail: true } } },
@@ -72,12 +70,14 @@ export async function submitMonth(employeeId: string, periodValue: string): Prom
 
   // The person submitting is the scorer, or an Admin acting for them.
   const scorerUserId = assignment.scorerUserId;
-  const scorer = await prisma.user.findUniqueOrThrow({ where: { id: scorerUserId }, select: { id: true, name: true, email: true } });
+  const scorer = await
+    prisma.user.findUniqueOrThrow({ where: { id: scorerUserId }, select: { id: true, name: true, email: true } });
   const reviewerEdges: ReviewerEdge[] = edges.map((e) => ({
     employeeEmails: [e.employee.email, e.employee.peopleEmail].filter((x): x is string => !!x).map((x) => x.toLowerCase()),
     scorerUserId: e.scorerUserId,
   }));
-  const reviewerUserId = reviewerOf(scorer.id, [scorer.email], reviewerEdges);
+  const isDepartmentHead = await isPeopleDepartmentHead(assignment.employee.peopleEmployeeId, scorer.email);
+  const reviewerUserId = isDepartmentHead ? null : reviewerOf(scorer.id, [scorer.email], reviewerEdges);
   const goesStraightToHr = reviewerUserId === null;
   const now = new Date();
 
@@ -90,7 +90,7 @@ export async function submitMonth(employeeId: string, periodValue: string): Prom
       reviewerUserId,
       // A resubmission starts a fresh round: the old decision and note go.
       decidedById: goesStraightToHr ? access.user.id : null,
-      decidedByName: goesStraightToHr ? "No reviewer above, sent straight to HR" : null,
+      decidedByName: isDepartmentHead ? "Department head submission" : goesStraightToHr ? "No reviewer above, sent straight to HR" : null,
       decidedAt: goesStraightToHr ? now : null,
       revisionNote: null,
       revisionRequestedAt: null,
@@ -111,7 +111,7 @@ export async function submitMonth(employeeId: string, periodValue: string): Prom
       actorEmail: access.user.email,
       before: { status: state },
       after: { status: data.status, reviewerUserId },
-      metadata: { employeeName: assignment.employee.name, period: monthLabel(period), average: snapshot.average, goesStraightToHr },
+      metadata: { employeeName: assignment.employee.name, period: monthLabel(period), average: snapshot.average, goesStraightToHr, isDepartmentHead },
     });
   });
 
@@ -137,7 +137,7 @@ export async function submitMonth(employeeId: string, periodValue: string): Prom
   return ok(
     undefined,
     goesStraightToHr
-      ? `Submitted. Nobody sits above you, so ${assignment.employee.name}'s ${monthLabel(period)} went straight to HR.`
+      ? `Confirmed ${assignment.employee.name}'s ${monthLabel(period)} and sent it straight to HR.`
       : `Submitted ${assignment.employee.name}'s ${monthLabel(period)} for review.`
   );
 }

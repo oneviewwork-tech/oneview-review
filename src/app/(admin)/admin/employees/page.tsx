@@ -102,7 +102,7 @@ export default async function AdminEmployeesPage({
                   <tr key={e.id}>
                     <td>
                       <div className="flex items-center gap-2.5">
-                        <Avatar name={e.name} />
+                        <Avatar name={e.name} employeeId={e.id} />
                         <div className="min-w-0 leading-tight">
                           <p className="truncate font-medium text-foreground">{e.name}</p>
                           <p className="truncate text-metadata">{e.email}</p>

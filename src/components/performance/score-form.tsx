@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ScoreMeter, formatPoints } from "@/components/performance/score-meter";
 import { saveWeekScores } from "@/actions/performance.actions";
 import { scoreWeek, type KpiDef } from "@/domain/performance/engine";
+import { Avatar } from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
 import { CriticalKpiForm, type CriticalKpi } from "@/components/performance/critical-kpi-form";
 
@@ -127,7 +128,6 @@ export function ScoreForm({
       <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1">
         {people.map((p) => {
           const active = p.id === employeeId;
-          const initials = p.name.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
           const tone =
             p.state === "CONFIRMED" ? "bg-success" : p.state === "SUBMITTED" ? "bg-brand" : p.state === "NEEDS_REVISION" ? "bg-destructive" : p.weeksScored >= monthWeeks ? "bg-success" : "bg-warning";
           return (
@@ -141,7 +141,7 @@ export function ScoreForm({
                 active ? "bg-ink text-ink-foreground" : "bg-card hover:bg-accent"
               )}
             >
-              <span className={cn("flex size-8 items-center justify-center rounded-full text-xs font-bold", active ? "bg-white/15" : "bg-muted")}>{initials}</span>
+              <Avatar name={p.name} employeeId={p.id} className={cn("size-8 text-xs font-bold", active ? "bg-white/15 text-white ring-white/20" : "bg-muted")} />
               <span className="leading-tight">
                 <span className="block text-sm font-semibold">{p.name}</span>
                 <span className={cn("flex items-center gap-1.5 text-xs", active ? "opacity-75" : "text-muted-foreground")}>

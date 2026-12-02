@@ -87,7 +87,7 @@ export default async function SubmissionsPage({
                 <tr key={s.id}>
                   <td>
                     <Link href={`/submissions/${s.id}`} className="flex items-center gap-2.5 group">
-                      <Avatar name={s.employeeName} />
+                      <Avatar name={s.employeeName} employeeId={s.employeeId} />
                       <div className="min-w-0 leading-tight">
                         <p className="truncate font-medium text-foreground group-hover:text-brand">{s.employeeName}</p>
                         <p className="truncate text-metadata">{s.employeeEmail}</p>

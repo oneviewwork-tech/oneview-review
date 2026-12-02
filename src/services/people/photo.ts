@@ -16,12 +16,16 @@ const BUCKET = () => process.env.SUPABASE_STORAGE_BUCKET || "employee-documents"
 export const photosConfigured = () => !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 /** People's storage key for a Review employee's photo, or null. Read-only. */
-export async function peoplePhotoKey(reviewEmployeeId: string): Promise<string | null> {
-  const rows = await prisma.$queryRaw<{ key: string | null }[]>`
+export async function peoplePhotoKey(employeeId: string, source: "review" | "people" = "review"): Promise<string | null> {
+  const rows = source === "people"
+    ? await prisma.$queryRaw<{ key: string | null }[]>`
+      SELECT "photoStorageKey" AS key FROM "public"."Employee" WHERE "id" = ${employeeId}
+    `
+    : await prisma.$queryRaw<{ key: string | null }[]>`
     SELECT p."photoStorageKey" AS key
     FROM "review"."Employee" e
     JOIN "public"."Employee" p ON p."id" = e."peopleEmployeeId"
-    WHERE e."id" = ${reviewEmployeeId}
+    WHERE e."id" = ${employeeId}
     LIMIT 1
   `;
   return rows[0]?.key ?? null;

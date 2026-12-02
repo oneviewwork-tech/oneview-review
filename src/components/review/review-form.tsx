@@ -183,7 +183,7 @@ export function ReviewForm({
               disabled field invited people to try to edit it. */}
           {selectedEmployee && (
             <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface-sunken px-3 py-2.5">
-              <Avatar name={selectedEmployee.name} />
+              <Avatar name={selectedEmployee.name} employeeId={selectedEmployee.id} />
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-sm font-medium text-foreground">
                   {selectedEmployee.name}

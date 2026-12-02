@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
  * person may do here. Passwords are never selected.
  */
 export interface PeopleAccount {
+  employeeId: string | null;
   email: string;
   name: string;
   designation: string | null;
@@ -16,6 +17,7 @@ export interface PeopleAccount {
 }
 
 interface Row {
+  employeeId: string | null;
   email: string;
   name: string | null;
   designation: string | null;
@@ -25,6 +27,7 @@ interface Row {
 }
 
 const toAccount = (r: Row): PeopleAccount => ({
+  employeeId: r.employeeId,
   email: r.email,
   name: r.name?.trim() || r.email.split("@")[0],
   designation: r.designation,
@@ -37,7 +40,7 @@ const toAccount = (r: Row): PeopleAccount => ({
 export async function searchPeopleAccounts(query: string, limit = 40): Promise<PeopleAccount[]> {
   const like = `%${query.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
   const rows = await prisma.$queryRaw<Row[]>`
-    SELECT lower(u."email") AS email,
+    SELECT e."id" AS "employeeId", lower(u."email") AS email,
            e."firstName" || ' ' || e."lastName" AS name,
            d."title" AS designation, o."code" AS "orgCode",
            r."name" AS role, u."isActive"
@@ -58,7 +61,7 @@ export async function searchPeopleAccounts(query: string, limit = 40): Promise<P
 export async function peopleAccountsByEmail(emails: string[]): Promise<Map<string, PeopleAccount>> {
   if (emails.length === 0) return new Map();
   const rows = await prisma.$queryRaw<Row[]>`
-    SELECT lower(u."email") AS email,
+    SELECT e."id" AS "employeeId", lower(u."email") AS email,
            e."firstName" || ' ' || e."lastName" AS name,
            d."title" AS designation, o."code" AS "orgCode",
            r."name" AS role, u."isActive"

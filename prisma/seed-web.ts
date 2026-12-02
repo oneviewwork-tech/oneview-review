@@ -13,6 +13,8 @@
  *
  *   npx tsx prisma/seed-web.ts "<folder with the CSVs>"            # dry run
  *   npx tsx prisma/seed-web.ts "<folder with the CSVs>" --apply
+ *   npx tsx prisma/seed-web.ts "<path to WordPress Developer Sravya.csv>" --apply
+ * The WordPress scorecard is assigned by the People sync.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +22,7 @@ import { matchByName } from "../src/domain/people/match";
 import { loadPeople, reviewClient } from "./_people";
 
 const APPLY = process.argv.includes("--apply");
-const DIR = process.argv.slice(2).find((a) => !a.startsWith("--"));
+const INPUT = process.argv.slice(2).find((a) => !a.startsWith("--"));
 const ORG = "HARISCO";
 const FROM = new Date(Date.UTC(2026, 9, 1)); // October 2026
 const db = reviewClient();
@@ -115,18 +117,20 @@ const SHEETS: { file: string; name: string; rcd?: string; people: string[] }[] =
   { file: "Junior Full Stack Developer.csv", name: "Web – Junior Full Stack Developer", people: ["Muhammed Shifin"] },
   { file: "Web Developer Intern.csv", name: "Web – Developer Intern", people: [] },
 ];
+const WORDPRESS: (typeof SHEETS)[number] = { file: "WordPress Developer Sravya.csv", name: "Senior WordPress Developer", people: [] };
 
 interface Kpi { kra: string; kpi: string; max: number }
 interface Risk { group: string; item: string }
 
 async function main() {
-  if (!DIR) throw new Error("Pass the folder that holds the KRA CSVs.");
+  if (!INPUT) throw new Error("Pass the folder that holds the KRA CSVs or the WordPress scorecard CSV.");
+  const wordpressOnly = path.basename(INPUT).toLowerCase() === WORDPRESS.file.toLowerCase();
   console.log(APPLY ? "APPLY\n" : "DRY RUN\n");
 
   const existing = new Set((await db.perfTemplate.findMany({ select: { name: true } })).map((t) => t.name));
   const parsed: { s: (typeof SHEETS)[number]; main: Kpi[]; risks: Risk[] }[] = [];
-  for (const s of SHEETS) {
-    const rows = parseCsv(fs.readFileSync(path.join(DIR, s.file), "utf8")).slice(1);
+  for (const s of wordpressOnly ? [WORDPRESS] : SHEETS) {
+    const rows = parseCsv(fs.readFileSync(wordpressOnly ? INPUT : path.join(INPUT, s.file), "utf8")).slice(1);
     const main: Kpi[] = [], risks: Risk[] = [];
     for (const [, , kra, crit, kpiRaw, max] of rows) {
       const kpi = KPI_FIXES[clean(kpiRaw)] ?? clean(kpiRaw);
@@ -141,28 +145,28 @@ async function main() {
   }
 
   // ── Assignments: scorer = reporting manager ─────────────────────────
-  const people = (await loadPeople(db)).filter((p) => p.orgCode === ORG && p.active);
-  const [employees, users, templates, assigned] = await Promise.all([
+  const templates = await db.perfTemplate.findMany({ select: { id: true, name: true } });
+  const templateId = new Map(templates.map((t) => [t.name, t.id]));
+  const [people, employees, users, assigned] = wordpressOnly ? [[], [], [], []] as const : await Promise.all([
+    loadPeople(db).then(rows => rows.filter((p) => p.orgCode === ORG && p.active)),
     db.employee.findMany({ where: { organization: { code: ORG } }, select: { id: true, name: true, email: true, reportingManagerName: true } }),
     db.user.findMany({ select: { id: true, email: true, name: true } }),
-    db.perfTemplate.findMany({ select: { id: true, name: true } }),
     db.perfAssignment.findMany({ select: { employeeId: true } }),
   ]);
   const userByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
   const has = new Set(assigned.map((a) => a.employeeId));
-  const templateId = new Map(templates.map((t) => [t.name, t.id]));
 
   console.log("\nAssignments (scorer = reporting manager):");
   const plan: { employeeId: string; template: string; scorerUserId: string }[] = [];
   for (const { s } of parsed) {
     for (const who of s.people) {
-      const e = matchByName(who, employees);
+      const e = matchByName(who, [...employees]);
       if (e.kind !== "exact") { console.log(`  ! ${who}: not found as one Review employee (${e.kind})`); continue; }
       if (has.has(e.match.id)) { console.log(`  = ${e.match.name}: already assigned — left as is`); continue; }
       // People is the source of truth for who reports to whom; Review's copy can be stale.
       const inPeople = people.find((p) => p.officialEmail === e.match.email.toLowerCase());
       const mgrName = inPeople?.manager ?? e.match.reportingManagerName;
-      const mgr = mgrName ? matchByName(mgrName, people) : null;
+      const mgr = mgrName ? matchByName(mgrName, [...people]) : null;
       const login = mgr && mgr.kind === "exact" ? mgr.match.loginEmail : null;
       const scorer = login ? userByEmail.get(login.toLowerCase()) : null;
       if (!scorer) { console.log(`  ! ${e.match.name}: manager "${mgrName}" has no Review login yet — not assigned`); continue; }
@@ -184,7 +188,7 @@ async function main() {
         responsibilities: r?.resp.join("\n") ?? null,
         versions: {
           create: {
-            effectiveFrom: FROM,
+            effectiveFrom: wordpressOnly ? new Date(Date.UTC(2026, 10, 1)) : FROM,
             kras: { create: kras.map((name, ki) => ({ name, sortOrder: ki, kpis: { create: main.filter((k) => k.kra === name).map((k, i) => ({ name: k.kpi, maxPoints: k.max, sortOrder: i })) } })) },
             risks: { create: risks.map((x, i) => ({ category: x.group, name: x.item, alertLevel: /exception buffer/i.test(x.group) ? null : "Critical KPI", deductible: !/exception buffer/i.test(x.group), sortOrder: i })) },
           },

@@ -157,14 +157,6 @@ export function SheetReport({
     },
   ];
   const everyone = people.length || 1;
-  const initials = (n: string) =>
-    n
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((x) => x[0])
-      .join("")
-      .toUpperCase();
   const active = cards.find((c) => c.key === filter) ?? null;
 
   return (
@@ -256,16 +248,12 @@ export function SheetReport({
                   {c.list.length > 0 && (
                     <span className="flex -space-x-2">
                       {c.list.slice(0, 3).map((p) => (
-                        <span
-                          key={p.id}
-                          title={p.name}
+                        <Avatar key={p.id} name={p.name} employeeId={p.id} title={p.name}
                           className={cn(
                             "flex size-7 items-center justify-center rounded-full text-[10px] font-bold ring-2",
                             c.key === "ALL" ? "bg-white/15 text-ink-foreground ring-ink" : "bg-card text-foreground ring-white"
                           )}
-                        >
-                          {initials(p.name)}
-                        </span>
+                        />
                       ))}
                       {c.list.length > 3 && (
                         <span className={cn("flex size-7 items-center justify-center rounded-full text-[10px] font-semibold ring-2", c.key === "ALL" ? "bg-white/25 ring-ink" : "bg-muted ring-white")}>
@@ -318,7 +306,7 @@ export function SheetReport({
                         <td className="pl-5 tabular-nums text-muted-foreground">{rank ?? "-"}</td>
                         <td>
                           <Link href={p.href} className="flex items-center gap-2.5 hover:text-brand">
-                            <Avatar name={p.name} />
+                            <Avatar name={p.name} employeeId={p.id} />
                             <span className="leading-tight">
                               <span className="block font-medium">{p.name}</span>
                               <span className="block text-xs text-muted-foreground">{p.meta}</span>

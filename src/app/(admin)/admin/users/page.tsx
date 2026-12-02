@@ -244,7 +244,7 @@ export default async function UsersAndRolesPage({
                       <tr key={u.id}>
                         <td>
                           <div className="flex items-center gap-2.5">
-                            <Avatar name={u.name} />
+                            <Avatar name={u.name} peopleEmployeeId={account?.employeeId} />
                             <div className="min-w-0 leading-tight">
                               <p className="truncate font-medium text-foreground">{u.name}</p>
                               <p className="truncate text-metadata">{u.email}</p>

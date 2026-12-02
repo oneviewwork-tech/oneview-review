@@ -53,7 +53,7 @@ export function PeoplePicker({
   if (picked) {
     return (
       <div className="flex items-center gap-3 rounded-lg border border-border bg-muted p-3">
-        <Avatar name={picked.name} />
+        <Avatar name={picked.name} peopleEmployeeId={picked.employeeId} />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-medium">{picked.name}</p>
           <p className="truncate text-xs text-muted-foreground">
@@ -101,7 +101,7 @@ export function PeoplePicker({
                 onClick={() => onPick(a)}
                 className="flex w-full items-center gap-3 px-3 py-2 text-left transition-ui hover:bg-accent"
               >
-                <Avatar name={a.name} />
+                <Avatar name={a.name} peopleEmployeeId={a.employeeId} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block truncate text-sm font-medium">{a.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">

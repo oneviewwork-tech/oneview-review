@@ -38,7 +38,7 @@ export function ScoringTodo({ items }: { items: TodoItem[] }) {
         <ul className="divide-y divide-border border-t border-border">
           {items.map((i) => (
             <li key={`${i.employeeId}-${i.period}`} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <Avatar name={i.name} />
+              <Avatar name={i.name} employeeId={i.employeeId} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{i.name}</p>
                 <p className="text-xs text-muted-foreground">

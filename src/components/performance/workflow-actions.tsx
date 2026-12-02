@@ -47,7 +47,7 @@ export function SubmitMonthButton({
         description={
           reviewerName
             ? `${reviewerName} will review it. Until they decide, the scores are locked. If they send it back you can edit and resubmit.`
-            : "Nobody sits above you in the scoring tree, so this goes straight to HR as confirmed. The scores will be locked."
+            : "This goes straight to HR as confirmed. The scores will be locked."
         }
       >
         <div className="flex justify-end gap-2">

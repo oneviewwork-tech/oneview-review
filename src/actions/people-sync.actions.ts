@@ -15,6 +15,7 @@ export async function syncPeopleNow(): Promise<ActionResult> {
 
   const parts = [
     r.assigned && `${r.assigned} scorecards assigned`,
+    r.reassigned && `${r.reassigned} scoring assignments updated`,
     r.created && `${r.created} new`,
     r.activated && `${r.activated} reactivated`,
     r.deactivated && `${r.deactivated} marked inactive`,

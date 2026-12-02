@@ -242,7 +242,7 @@ function Section({
                 <tr key={r.employeeId}>
                   <td className="pl-6">
                     <Link href={`/performance/people/${r.employeeId}?period=${periodValue}`} className="flex items-center gap-2.5 hover:text-brand">
-                      <Avatar name={r.name} />
+                      <Avatar name={r.name} employeeId={r.employeeId} />
                       <span className="leading-tight">
                         <span className="block font-medium">{r.name}</span>
                         <span className="block text-xs text-muted-foreground">{r.departmentName}</span>

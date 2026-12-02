@@ -185,7 +185,7 @@ export function StatusList({
       <ul className="mt-4 space-y-3">
         {items.map((i) => (
           <li key={i.id} className="flex items-center gap-3">
-            <Avatar name={i.name} className="size-9 bg-white/15 text-white ring-white/20" />
+            <Avatar name={i.name} employeeId={i.id} className="size-9 bg-white/15 text-white ring-white/20" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate text-sm font-medium">{i.name}</p>
               <p className="truncate text-xs text-ink-foreground/65">{i.meta}</p>
@@ -313,7 +313,7 @@ export function RankList({
             <li key={i.id}>
               <Link href={i.href} className="flex items-center gap-3 rounded-xl px-1 py-1 transition-ui hover:bg-accent">
                 <span className="w-5 text-center text-sm font-semibold tabular-nums text-muted-foreground">{n + 1}</span>
-                <Avatar name={i.name} />
+                <Avatar name={i.name} employeeId={i.id} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block truncate text-sm font-medium">{i.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{i.meta}</span>

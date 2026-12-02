@@ -638,7 +638,7 @@ export default async function PerformanceDashboardPage({
                   <tr key={r.employeeId}>
                     <td className="pl-6">
                       <Link href={personHref(r)} className="flex items-center gap-2.5 hover:text-brand">
-                        <Avatar name={r.name} />
+                        <Avatar name={r.name} employeeId={r.employeeId} />
                         <span className="leading-tight">
                           <span className="block font-medium">{r.name}</span>
                           <span className="block text-xs text-muted-foreground">{r.designation ?? r.departmentName}</span>

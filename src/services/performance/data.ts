@@ -75,6 +75,22 @@ export interface ReviewInfo {
 
 export const stateOf = (review: { status: PerfReviewStatus } | null): ReviewState => review?.status ?? "DRAFT";
 
+export async function isPeopleDepartmentHead(peopleEmployeeId: string | null, scorerEmail: string): Promise<boolean> {
+  if (!peopleEmployeeId) return false;
+  const [row] = await prisma.$queryRaw<{ matches: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1
+      FROM "public"."Employee" employee
+      JOIN "public"."Department" department ON department."id" = employee."departmentId"
+      JOIN "public"."Employee" head ON head."id" = department."headId"
+      LEFT JOIN "public"."User" head_login ON head_login."employeeId" = head."id"
+      WHERE employee."id" = ${peopleEmployeeId}
+        AND lower(${scorerEmail}) IN (lower(head_login."email"), lower(head."officialEmail"))
+    ) AS matches
+  `;
+  return row.matches;
+}
+
 export async function getPersonPerformance(employeeId: string, period: Date): Promise<PersonPerformance | null> {
   const assignment = await prisma.perfAssignment.findUnique({
     where: { employeeId },
@@ -82,14 +98,14 @@ export async function getPersonPerformance(employeeId: string, period: Date): Pr
       template: true,
       scorer: { select: { id: true, name: true, email: true } },
       employee: {
-        select: { id: true, name: true, email: true, designation: true, department: { select: { name: true } } },
+        select: { id: true, name: true, email: true, designation: true, peopleEmployeeId: true, department: { select: { name: true } } },
       },
     },
   });
   if (!assignment) return null;
 
   // Independent once the assignment is known, so asked together.
-  const [version, scores, penaltyRows, reviewRow, above] = await Promise.all([
+  const [version, scores, penaltyRows, reviewRow, above, departmentHead] = await Promise.all([
     getVersionForPeriod(assignment.templateId, period),
     prisma.perfScore.findMany({ where: { employeeId, period } }),
     prisma.perfPenalty.findMany({ where: { employeeId, period }, select: { riskId: true, points: true, remark: true } }),
@@ -110,6 +126,7 @@ export async function getPersonPerformance(employeeId: string, period: Date): Pr
       },
       select: { scorer: { select: { name: true } } },
     }),
+    isPeopleDepartmentHead(assignment.employee.peopleEmployeeId, assignment.scorer.email),
   ]);
   const review: ReviewInfo | null = reviewRow
     ? {
@@ -163,7 +180,7 @@ export async function getPersonPerformance(employeeId: string, period: Date): Pr
       responsibilities: assignment.template.responsibilities,
     },
     scorer: { id: assignment.scorer.id, name: assignment.scorer.name },
-    expectedReviewerName: above?.scorer.name ?? null,
+    expectedReviewerName: departmentHead ? null : above?.scorer.name ?? null,
     version,
     entries,
     weekTotals,
