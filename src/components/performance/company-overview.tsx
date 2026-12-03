@@ -98,7 +98,7 @@ export function CompanyOverview({ months, settings }: { months: OverviewMonth[];
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">Month by month</h2>
           <p className="text-sm text-muted-foreground">Confirmed months only. The tinted column is the month you&apos;re viewing.</p>
         </div>
-        <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Overview">
+        <div className="flex gap-1 rounded-full bg-muted p-1 phone:max-w-full phone:overflow-x-auto" role="tablist" aria-label="Overview">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -107,8 +107,8 @@ export function CompanyOverview({ months, settings }: { months: OverviewMonth[];
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-ui",
-                tab === t.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-ui phone:shrink-0",
+                tab === t.key ? "bg-card text-foreground shadow-sm phone:bg-ink phone:text-ink-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <t.icon className="size-3.5" /> {t.label}

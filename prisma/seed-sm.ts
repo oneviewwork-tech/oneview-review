@@ -307,7 +307,12 @@ async function main() {
               create: c.kras.map((k, ki) => ({
                 name: k.name,
                 sortOrder: ki,
-                kpis: { create: k.kpis.map(([name, description], i) => ({ name, description, maxPoints: k.points / k.kpis.length, sortOrder: i })) },
+                // Rounded to 2dp: an even split (e.g. 50 points over 3 KPIs)
+                // is a repeating decimal, and the raw float was previously
+                // saved as-is, showing up as a 15-digit number everywhere
+                // it was summed (see the one-off cleanup in
+                // fix-dirty-maxpoints.ts).
+                kpis: { create: k.kpis.map(([name, description], i) => ({ name, description, maxPoints: Math.round((k.points / k.kpis.length) * 100) / 100, sortOrder: i })) },
               })),
             },
             risks: {

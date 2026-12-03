@@ -85,7 +85,7 @@ export default async function EmployeePerformancePage({
         <PageHeader
           title="Employee Performance"
           description="Pick a department to see everyone in it month by month: confirmed score, grade and level."
-          actions={<PeriodFilter periods={periodOptions} />}
+          actions={<PeriodFilter periods={periodOptions} defaultValue={formatPeriodValue(end)} />}
         />
         <div className="mt-6 space-y-8">
           {organizations.map((o) => (
@@ -198,7 +198,7 @@ export default async function EmployeePerformancePage({
         eyebrow={department.organization}
         title={department.name}
         description={`${list.filter((p) => p.row.isActive).length} people · confirmed scores, ${monthName(months[0])} to ${monthName(end)} ${end.getUTCFullYear()}`}
-        actions={<PeriodFilter periods={periodOptions} />}
+        actions={<PeriodFilter periods={periodOptions} defaultValue={formatPeriodValue(end)} />}
       />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">

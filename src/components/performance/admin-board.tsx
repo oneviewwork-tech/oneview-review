@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Building2, CheckCircle2, ChevronDown, CircleAlert, Clock, Inbox, Layers, Link2, Undo2, Users } from "lucide-react";
+import { Activity, ChartPie, GitPullRequest, Trophy, ArrowUpRight, Building2, CheckCircle2, ChevronDown, CircleAlert, Clock, Inbox, Layers, Link2, Undo2, Users } from "lucide-react";
 import { formatPoints } from "@/components/performance/score-meter";
 import type { WeekStatus } from "@/services/performance/late";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ const ACTION_ICON = { late: Clock, review: Inbox, back: Undo2, assign: Link2 } a
 
 /** A rounded bento tile. */
 function Tile({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[1.75rem] bg-card p-6 shadow-sm", className)} {...props} />;
+  return <div className={cn("rounded-[1.75rem] bg-card p-6 shadow-sm phone:min-w-0 phone:rounded-3xl phone:shadow-md", className)} {...props} />;
 }
 
 function CornerLink({ href, label, dark }: { href: string; label: string; dark?: boolean }) {
@@ -117,27 +117,27 @@ export function AdminBoard({
   return (
     <div className="mt-8">
       {/* ── Status strip + headline figures ─────────────────────── */}
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3 lg:flex-nowrap">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 phone:flex-col-reverse phone:flex-nowrap phone:items-stretch phone:gap-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3 lg:flex-nowrap phone:w-full phone:flex-nowrap phone:overflow-x-auto phone:pb-2">
           {strip.map((s) => (
-            <div key={s.key} className="min-w-28" style={{ flexGrow: Math.max(1, s.n) }}>
+            <div key={s.key} className="min-w-28 phone:shrink-0" style={{ flexGrow: Math.max(1, s.n) }}>
               <p className="mb-2 text-sm font-medium text-muted-foreground">{s.label}</p>
               <span className={cn("flex h-11 items-center rounded-full px-4 text-sm font-semibold tabular-nums", s.cls)}>{s.n}</span>
             </div>
           ))}
         </div>
-        <div className="flex gap-8 sm:gap-10">
+        <div className="flex gap-8 sm:gap-10 phone:grid phone:w-full phone:grid-cols-3 phone:gap-3 phone:rounded-3xl phone:bg-card phone:p-4 phone:shadow-md">
           {[
             { icon: Users, value: counts.people, label: "People" },
             { icon: CheckCircle2, value: counts.scored, label: "Scored" },
             { icon: Building2, value: counts.departments, label: "Departments" },
           ].map((f) => (
-            <div key={f.label} className="flex items-end gap-2">
-              <span className="mb-1.5 flex size-8 items-center justify-center rounded-full bg-card text-muted-foreground shadow-sm">
+            <div key={f.label} className="flex items-end gap-2 phone:min-w-0 phone:flex-col phone:items-start">
+              <span className="mb-1.5 flex size-8 items-center justify-center rounded-full bg-card text-muted-foreground shadow-sm phone:mb-0 phone:bg-brand-subtle phone:text-brand">
                 <f.icon className="size-4" />
               </span>
               <span>
-                <span className="block text-5xl font-semibold leading-none tabular-nums tracking-tight sm:text-6xl">{f.value}</span>
+                <span className="block text-5xl font-semibold leading-none tabular-nums tracking-tight sm:text-6xl phone:text-metric-lg">{f.value}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">{f.label}</span>
               </span>
             </div>
@@ -146,7 +146,7 @@ export function AdminBoard({
       </div>
 
       {/* ── Bento ───────────────────────────────────────────────── */}
-      <div className="mt-8 grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
+      <div className="mt-8 grid gap-5 md:grid-cols-2 2xl:grid-cols-4 phone:grid-cols-1">
         {/* Top performers: the best of each department, or of the one in view */}
         {tops.length === 1 ? (
           <Tile className="relative flex min-h-72 flex-col justify-end overflow-hidden bg-ink p-6 text-white">
@@ -171,17 +171,17 @@ export function AdminBoard({
         ) : (
           <Tile className="flex min-h-72 flex-col bg-ink p-5 text-ink-foreground">
             <div className="flex items-center justify-between gap-3 px-1">
-              <p className="text-lg font-semibold">Top performers</p>
+              <p className="text-lg font-semibold phone:flex phone:items-center phone:gap-2"><Trophy aria-hidden className="hidden size-8 shrink-0 rounded-xl bg-white/15 p-2 text-chart-pink phone:block" />Top performers</p>
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs">best of each department</span>
             </div>
             {tops.length === 0 ? (
               <p className="mt-auto px-1 text-sm opacity-70">Nobody is confirmed yet this month.</p>
             ) : (
-              <ul className="mt-3 max-h-[15rem] space-y-1.5 overflow-y-auto pr-1">
+              <ul className="mt-3 max-h-[15rem] space-y-1.5 overflow-y-auto pr-1 phone:flex phone:gap-3 phone:space-y-0 phone:overflow-x-auto phone:pb-2">
                 {tops.map((t, i) => (
-                  <li key={t.href}>
-                    <Link href={t.href} className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-ui hover:bg-white/10">
-                      <span className={cn("flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold", i === 0 ? "bg-chart-pink text-white" : "bg-white/10")}>
+                  <li key={t.href} className="phone:w-28 phone:shrink-0">
+                    <Link href={t.href} className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-ui hover:bg-white/10 phone:relative phone:flex-col phone:items-start phone:gap-2">
+                      <span className={cn("flex size-9 shrink-0 phone:size-12 items-center justify-center overflow-hidden rounded-full text-xs font-bold", i === 0 ? "bg-chart-pink text-white" : "bg-white/10")}>
                         {t.photoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- our own authed thumbnail route
                           <img src={t.photoUrl} alt="" className="size-full object-cover" />
@@ -189,11 +189,11 @@ export function AdminBoard({
                           initialsOf(t.name)
                         )}
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 phone:w-full">
                         <span className="block truncate text-sm font-semibold">{t.name}</span>
                         <span className="block truncate text-xs opacity-60">{t.department}</span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-semibold tabular-nums">{fmt(t.score)}</span>
+                      <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-semibold tabular-nums phone:absolute phone:left-10 phone:top-9 phone:bg-card phone:text-ink phone:text-xs">{fmt(t.score)}</span>
                     </Link>
                   </li>
                 ))}
@@ -206,12 +206,12 @@ export function AdminBoard({
         <Tile className="flex min-h-72 flex-col">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-2xl font-semibold">Progress</p>
+              <p className="text-2xl font-semibold phone:flex phone:items-center phone:gap-2"><Activity aria-hidden className="hidden size-8 shrink-0 rounded-xl bg-brand-subtle p-2 text-brand phone:block" />Progress</p>
               <p className="text-sm text-muted-foreground">Scored, week by week</p>
             </div>
             <CornerLink href={`/performance/score?period=${periodValue}`} label="Open Score Team" />
           </div>
-          <div className="mt-auto flex items-end justify-around gap-2 pt-6">
+          <div className="mt-auto flex items-end justify-around gap-2 pt-6 phone:overflow-x-auto phone:pb-1">
             {weeks.map((w) => {
               const share = w.total ? w.scored / w.total : 0;
               const current = !w.upcoming && !w.overdue;
@@ -252,7 +252,7 @@ export function AdminBoard({
         {/* Average */}
         <Tile className="flex min-h-72 flex-col">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-2xl font-semibold">Average score</p>
+            <p className="text-2xl font-semibold phone:flex phone:items-center phone:gap-2"><ChartPie aria-hidden className="hidden size-8 shrink-0 rounded-xl bg-chart-pink/15 p-2 text-chart-pink phone:block" />Average score</p>
             <CornerLink href={`/performance/export?period=${periodValue}`} label="Download the report" />
           </div>
           <div className="flex flex-1 items-center justify-center py-2">
@@ -271,10 +271,10 @@ export function AdminBoard({
         </Tile>
 
         {/* Pipeline + what needs doing */}
-        <Tile className="flex flex-col gap-5 bg-[#ece8fb] p-5 xl:row-span-2">
+        <Tile className="flex flex-col gap-5 bg-[#ece8fb] p-5 phone:bg-card xl:row-span-2">
           <div className="px-1">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-2xl font-semibold">Pipeline</p>
+              <p className="text-2xl font-semibold phone:flex phone:items-center phone:gap-2"><GitPullRequest aria-hidden className="hidden size-8 shrink-0 rounded-xl bg-brand-subtle p-2 text-brand phone:block" />Pipeline</p>
               <p className="text-3xl font-semibold tabular-nums">
                 {counts.confirmed}
                 <span className="text-base font-normal text-muted-foreground">/{counts.people}</span>
@@ -288,7 +288,7 @@ export function AdminBoard({
               ]
                 .filter((p) => p.n > 0)
                 .map((p) => (
-                  <div key={p.label} style={{ flexGrow: p.n }} className="min-w-12">
+                  <div key={p.label} style={{ flexGrow: p.n }} className="min-w-12 phone:basis-0">
                     <p className="mb-1.5 text-xs font-medium">
                       {p.label} <span className="tabular-nums text-muted-foreground">{p.n}</span>
                     </p>
@@ -332,7 +332,7 @@ export function AdminBoard({
         </Tile>
 
         {/* Departments: who still has to score, which week, how many */}
-        <Tile className="flex flex-col p-0 md:col-span-2 2xl:col-span-3">
+        <Tile className="flex flex-col p-0 md:col-span-2 phone:col-span-1 2xl:col-span-3">
           <div className="flex flex-wrap items-end justify-between gap-3 p-6 pb-4">
             <div>
               <p className="flex items-center gap-2 text-lg font-semibold">
@@ -428,8 +428,8 @@ export function AdminBoard({
         </Tile>
 
         {/* The report, wide */}
-        <div className="md:col-span-2 2xl:col-span-4">{report}</div>
-        <div className="md:col-span-2 2xl:col-span-4 empty:hidden">{side}</div>
+        <div className="md:col-span-2 phone:col-span-1 2xl:col-span-4">{report}</div>
+        <div className="md:col-span-2 phone:col-span-1 2xl:col-span-4 empty:hidden">{side}</div>
       </div>
     </div>
   );

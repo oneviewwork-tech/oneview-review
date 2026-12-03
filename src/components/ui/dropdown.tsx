@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface DropdownOption {
@@ -20,21 +20,34 @@ export interface DropdownProps {
   disabled?: boolean;
   className?: string;
   id?: string;
+  /** A text box inside the open popup that filters options by label/hint - for long lists where scrolling to find one is impractical. */
+  searchable?: boolean;
 }
 
 /** Matches the menu's max-height below, used to decide which way to open. */
 const MENU_MAX_H = 264;
 
-export function Dropdown({ options, value, onChange, placeholder = "Select…", name, disabled, className, id }: DropdownProps) {
+export function Dropdown({ options, value, onChange, placeholder = "Select…", name, disabled, className, id, searchable }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const selectedIndex = useMemo(() => options.findIndex((o) => o.value === value), [options, value]);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
+
+  // The list actually shown/navigated: unfiltered unless searchable and
+  // something is typed, so every other caller of Dropdown behaves exactly
+  // as before.
+  const visible = useMemo(() => {
+    if (!searchable || !query.trim()) return options;
+    const q = query.trim().toLowerCase();
+    return options.filter((o) => o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q));
+  }, [options, searchable, query]);
 
   useEffect(() => {
     function onPointerDown(e: MouseEvent) {
@@ -50,6 +63,17 @@ export function Dropdown({ options, value, onChange, placeholder = "Select…", 
     listRef.current?.querySelectorAll("[role=option]")[activeIndex]?.scrollIntoView({ block: "nearest" });
   }, [open, activeIndex]);
 
+  // Re-aim the highlight at the start of the list whenever filtering
+  // changes what's visible, so it never points past the end or at
+  // something that's since been filtered out. Adjusted during render
+  // (comparing against the last-seen list) rather than in an effect, so it
+  // takes effect in the same commit as the filter instead of one frame late.
+  const [lastVisible, setLastVisible] = useState(visible);
+  if (open && visible !== lastVisible) {
+    setLastVisible(visible);
+    setActiveIndex(visible.length ? 0 : -1);
+  }
+
   function openMenu() {
     if (disabled) return;
     if (triggerRef.current) {
@@ -61,12 +85,14 @@ export function Dropdown({ options, value, onChange, placeholder = "Select…", 
       const needed = Math.min(MENU_MAX_H, options.length * 40 + 8);
       setOpenUp(below < needed && above > below);
     }
+    setQuery("");
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
     setOpen(true);
+    if (searchable) setTimeout(() => searchRef.current?.focus(), 0);
   }
 
   function commit(index: number) {
-    const option = options[index];
+    const option = visible[index];
     if (!option) return;
     onChange(option.value);
     setOpen(false);
@@ -95,7 +121,7 @@ export function Dropdown({ options, value, onChange, placeholder = "Select…", 
         break;
       case "ArrowDown":
         e.preventDefault();
-        setActiveIndex((i) => Math.min(i + 1, options.length - 1));
+        setActiveIndex((i) => Math.min(i + 1, visible.length - 1));
         break;
       case "ArrowUp":
         e.preventDefault();
@@ -107,20 +133,26 @@ export function Dropdown({ options, value, onChange, placeholder = "Select…", 
         break;
       case "End":
         e.preventDefault();
-        setActiveIndex(options.length - 1);
+        setActiveIndex(visible.length - 1);
         break;
       case "Enter":
+        e.preventDefault();
+        commit(activeIndex);
+        break;
       case " ":
+        // A space is a real character while typing a search query.
+        if (searchable) break;
         e.preventDefault();
         commit(activeIndex);
         break;
       default:
-        // Type-ahead: jump to the next option starting with the typed letter.
-        if (e.key.length === 1 && /\S/.test(e.key)) {
+        // Type-ahead jump only applies when there's no search box doing
+        // the same job with full words.
+        if (!searchable && e.key.length === 1 && /\S/.test(e.key)) {
           const from = activeIndex + 1;
-          const ordered = [...options.slice(from), ...options.slice(0, from)];
+          const ordered = [...visible.slice(from), ...visible.slice(0, from)];
           const hit = ordered.find((o) => o.label.toLowerCase().startsWith(e.key.toLowerCase()));
-          if (hit) setActiveIndex(options.indexOf(hit));
+          if (hit) setActiveIndex(visible.indexOf(hit));
         }
     }
   }
@@ -128,7 +160,7 @@ export function Dropdown({ options, value, onChange, placeholder = "Select…", 
   const listboxId = id ? `${id}-listbox` : undefined;
 
   return (
-    <div ref={rootRef} className={cn("relative", className)} onKeyDown={onKeyDown}>
+    <div ref={rootRef} className={cn("relative", className)} onKeyDown={open && searchable ? undefined : onKeyDown}>
       {name && <input type="hidden" name={name} value={value} />}
       <button
         ref={triggerRef}
@@ -155,43 +187,62 @@ export function Dropdown({ options, value, onChange, placeholder = "Select…", 
       {open && (
         <div
           ref={listRef}
-          id={listboxId}
-          role="listbox"
-          aria-activedescendant={activeIndex >= 0 ? `${id ?? "dd"}-opt-${activeIndex}` : undefined}
           className={cn(
-            "popover-panel absolute z-40 max-h-[264px] w-full overflow-auto p-1",
+            "popover-panel absolute z-40 w-full overflow-hidden p-1",
             openUp ? "bottom-full mb-1.5 animate-scale-in" : "top-full mt-1.5 animate-slide-down"
           )}
         >
-          {options.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">No options</p>}
-          {options.map((opt, i) => {
-            const isSelected = opt.value === value;
-            const isActive = i === activeIndex;
-            return (
-              <button
-                key={opt.value}
-                id={`${id ?? "dd"}-opt-${i}`}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                tabIndex={-1}
-                onMouseEnter={() => setActiveIndex(i)}
-                onClick={() => commit(i)}
-                className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors duration-100",
-                  isSelected && "font-medium text-brand",
-                  isActive ? "bg-brand-subtle" : "bg-transparent",
-                  !isSelected && !isActive && "text-foreground"
-                )}
-              >
-                <span className="truncate">
-                  {opt.label}
-                  {opt.hint && <span className="ml-1.5 text-metadata">{opt.hint}</span>}
-                </span>
-                {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
-              </button>
-            );
-          })}
+          {searchable && (
+            <div className="relative mb-1 border-b border-border-subtle p-1 pb-1.5">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                ref={searchRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Search…"
+                aria-label="Search options"
+                className="h-9 w-full rounded-md border-0 bg-transparent pl-8 pr-2 text-sm outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+          )}
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-activedescendant={activeIndex >= 0 ? `${id ?? "dd"}-opt-${activeIndex}` : undefined}
+            className="max-h-[220px] overflow-auto"
+          >
+            {visible.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">No options</p>}
+            {visible.map((opt, i) => {
+              const isSelected = opt.value === value;
+              const isActive = i === activeIndex;
+              return (
+                <button
+                  key={opt.value}
+                  id={`${id ?? "dd"}-opt-${i}`}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  tabIndex={-1}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onClick={() => commit(i)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors duration-100",
+                    isSelected && "font-medium text-brand",
+                    isActive ? "bg-brand-subtle" : "bg-transparent",
+                    !isSelected && !isActive && "text-foreground"
+                  )}
+                >
+                  <span className="truncate">
+                    {opt.label}
+                    {opt.hint && <span className="ml-1.5 text-metadata">{opt.hint}</span>}
+                  </span>
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

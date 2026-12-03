@@ -26,7 +26,7 @@ export default async function PerformanceLayout({ children }: { children: React.
       userMeta={user.role === "EMPLOYEE" && scores ? "Reporting Manager" : ROLE_LABEL[user.role]}
       employeeOnly={employeeOnly}
     >
-      {children}
+      <div className="performance-mobile-page">{children}</div>
     </AppShell>
   );
 }

@@ -6,7 +6,7 @@ import { formatPoints } from "@/components/performance/score-meter";
 
 /** The soft cards the dashboard is built from. */
 export function Panel({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[1.6rem] bg-card p-5 shadow-sm", className)} {...props} />;
+  return <div className={cn("rounded-[1.6rem] bg-card p-5 shadow-sm phone:min-w-0 phone:rounded-3xl phone:shadow-md", className)} {...props} />;
 }
 
 type Tone = "violet" | "pink" | "blue";
@@ -65,13 +65,13 @@ export function StatBubble({ icon: Icon, value, label, tint }: { icon: LucideIco
     blue: "from-[#e1ecff] to-card text-[#4f7fe8] dark:from-[#22305c]",
   };
   return (
-    <div className="flex items-center gap-3">
-      <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-sm", bg[tint])}>
+    <div className="flex items-center gap-3 phone:min-w-0 phone:flex-col phone:items-start phone:gap-2">
+      <span className={cn("flex size-14 phone:size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-sm", bg[tint])}>
         <Icon className="size-6" />
       </span>
       <div className="leading-tight">
-        <p className="text-3xl font-semibold tabular-nums tracking-tight">{value}</p>
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="text-3xl font-semibold tabular-nums tracking-tight phone:text-metric-lg">{value}</p>
+        <p className="text-sm text-muted-foreground phone:text-xs">{label}</p>
       </div>
     </div>
   );
@@ -107,10 +107,10 @@ export function HeroCard({
       ) : (
         <Avatar name={name} className="size-16 bg-white/60 text-xl text-ink ring-white/70" />
       )}
-      <div className="relative flex items-end justify-between gap-3">
+      <div className="relative flex items-end justify-between gap-3 phone:flex-wrap">
         <div className="min-w-0 text-white">
-          <p className="truncate text-2xl font-semibold leading-tight">{name}</p>
-          <p className="truncate text-sm text-white/85">{subtitle}</p>
+          <p className="truncate text-2xl font-semibold leading-tight phone:whitespace-normal phone:wrap-anywhere">{name}</p>
+          <p className="truncate text-sm text-white/85 phone:whitespace-normal phone:wrap-anywhere">{subtitle}</p>
         </div>
         <div className="shrink-0 rounded-3xl border border-white/70 bg-white/25 px-4 py-2.5 text-center text-white backdrop-blur">
           <p className="text-2xl font-semibold tabular-nums leading-tight">

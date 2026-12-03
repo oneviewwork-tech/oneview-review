@@ -6,7 +6,7 @@ import { writeAuditEvent } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/rbac";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
 import { parseReviewPeriod } from "@/domain/review/period";
-import { scoreWeek } from "@/domain/performance/engine";
+import { scoreWeek, roundPoints } from "@/domain/performance/engine";
 import { canEditScores } from "@/domain/performance/workflow";
 import { weekLockReason } from "@/domain/performance/weeks";
 import { getPerformanceAccess, canScore } from "@/services/performance/access";
@@ -141,7 +141,7 @@ export async function saveWeekScores(
 
   revalidatePath("/performance");
   revalidatePath(`/performance/people/${employeeId}`);
-  return ok({ total }, `Saved week ${week} for ${employee.name}: ${total} / ${kpis.reduce((s, k) => s + k.maxPoints, 0)}.`);
+  return ok({ total }, `Saved week ${week} for ${employee.name}: ${total} / ${roundPoints(kpis.reduce((s, k) => s + k.maxPoints, 0))}.`);
 }
 
 /**

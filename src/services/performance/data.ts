@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { scoreWeek, scoreMonth, type KpiDef, type RawScores, type MonthResult } from "@/domain/performance/engine";
+import { scoreWeek, scoreMonth, roundPoints, type KpiDef, type RawScores, type MonthResult } from "@/domain/performance/engine";
 import type { PerfReviewStatus, Prisma } from "@prisma/client";
 import type { ReviewState } from "@/domain/performance/workflow";
 
@@ -188,7 +188,7 @@ export async function getPersonPerformance(employeeId: string, period: Date): Pr
     weekTotals,
     month: scoreMonth(kpis, weeks, penaltyRows.reduce((sum, p) => sum + p.points, 0)),
     penalties: new Map(penaltyRows.map((p) => [p.riskId, { points: p.points, remark: p.remark }])),
-    maxTotal: kpis.reduce((s, k) => s + k.maxPoints, 0),
+    maxTotal: roundPoints(kpis.reduce((s, k) => s + k.maxPoints, 0)),
     review,
     reviewState: stateOf(review),
   };
@@ -219,6 +219,8 @@ export interface TeamRow {
   performance: number | null;
   potential: number | null;
   performanceMax: number;
+  /** Critical KPI points deducted this month (already baked into `average`). */
+  deduction: number;
   potentialMax: number;
 }
 
@@ -356,12 +358,13 @@ export async function getTeamRows(
       // A confirmed month is shown as it was when HR received it, even if the
       // scorecard has been edited since.
       average: review?.status === "CONFIRMED" && review.finalScore != null ? review.finalScore : month.average,
-      maxTotal: kpis.reduce((s, k) => s + k.maxPoints, 0),
+      maxTotal: roundPoints(kpis.reduce((s, k) => s + k.maxPoints, 0)),
       lastWeekTotal: last ? scoreWeek(kpis, last.w).total : null,
       performance: month.performance,
       potential: month.potential,
       performanceMax: month.performanceMax,
       potentialMax: month.potentialMax,
+      deduction: month.deduction,
     };
   });
 }
@@ -433,7 +436,7 @@ export async function getKraRollup(
     if (scoredWeeks.length === 0) continue;
 
     const names = new Map(version.kras.map((k) => [k.id, k.name]));
-    const maxOf = new Map(version.kras.map((k) => [k.id, k.kpis.reduce((n, p) => n + p.maxPoints, 0)]));
+    const maxOf = new Map(version.kras.map((k) => [k.id, roundPoints(k.kpis.reduce((n, p) => n + p.maxPoints, 0))]));
     const perKra = new Map<string, number[]>();
     for (const w of scoredWeeks) {
       for (const kra of scoreWeek(kpis, w).kras) {

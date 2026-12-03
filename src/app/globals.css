@@ -227,6 +227,18 @@ body {
   line-height: 1.5rem;
   font-weight: 600;
 }
+@custom-variant phone (@media (width <= 768px));
+
+.performance-mobile-page {
+  display: contents;
+}
+
+@media (width <= 768px) {
+  div:has(> main > .performance-mobile-page) {
+    background: linear-gradient(155deg, var(--brand-subtle), var(--background) 28rem, var(--background));
+  }
+}
+
 @utility text-metric {
   font-size: 1.75rem;
   line-height: 2.25rem;
@@ -450,4 +462,93 @@ body {
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.06) inset,
     0 18px 40px -22px rgba(0, 0, 0, 0.25);
+}
+
+@media (width <= 768px) {
+  .mobile-review-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .mobile-review-table tbody {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .mobile-review-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 1.5rem;
+    background: var(--card);
+    box-shadow: var(--shadow-md);
+  }
+
+  .mobile-review-table tbody tr.mobile-review-group {
+    display: block;
+    padding: 0.25rem 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mobile-review-table tbody td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-review-table .mobile-review-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width <= 768px) {
+  .weekly-score-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .weekly-score-table tbody {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .weekly-score-card {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 0;
+    border-radius: 1.5rem;
+    background: var(--card);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .weekly-score-card td {
+    padding: 0.25rem;
+    border-radius: 0.75rem;
+    background: var(--muted);
+    text-align: center;
+  }
+
+  .weekly-score-card .weekly-score-name {
+    grid-column: 1 / -1;
+    padding: 0;
+    background: transparent;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .weekly-score-part,
+  .weekly-score-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border: 0;
+    border-radius: 1rem;
+    overflow-wrap: anywhere;
+  }
 }

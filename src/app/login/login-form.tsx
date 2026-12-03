@@ -1,21 +1,15 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AlertCircle, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { authenticate } from "./actions";
 
-/**
- * Filled pills on a phone, where a tappable target wants a visible body,
- * and underlines on desktop, where the form sits on plain white with
- * nothing competing with it and a box per field is more frame than it
- * needs. Same element either way - only the skin changes.
- */
 const FIELD =
-  "h-12 w-full rounded-2xl border border-border bg-card px-4 text-[14px] text-foreground outline-none transition " +
-  "placeholder:text-muted-foreground " +
-  "focus:border-brand focus:ring-4 focus:ring-brand/10";
+  "h-12 w-full rounded-xl border-0 bg-white px-4 text-[14px] text-foreground outline-none transition " +
+  "placeholder:text-muted-foreground shadow-sm " +
+  "focus:ring-2 focus:ring-white/80";
 
 export function LoginForm() {
   const [errorMessage, formAction, isPending] = useActionState(authenticate, undefined);
@@ -26,10 +20,10 @@ export function LoginForm() {
     setCapsLock(e.getModifierState?.("CapsLock") ?? false);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-4">
       <div>
-        <label htmlFor="email" className="sr-only">
-          Work email
+        <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-white/85">
+          Email
         </label>
         <input
           id="email"
@@ -38,13 +32,13 @@ export function LoginForm() {
           required
           autoFocus
           autoComplete="username"
-          placeholder="Work email"
+          placeholder="Enter your work email"
           className={FIELD}
         />
       </div>
 
       <div>
-        <label htmlFor="password" className="sr-only">
+        <label htmlFor="password" className="mb-1.5 block text-[13px] font-medium text-white/85">
           Password
         </label>
         <div className="relative">
@@ -54,7 +48,7 @@ export function LoginForm() {
             type={showPassword ? "text" : "password"}
             required
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="Enter your password"
             onKeyUp={trackCaps}
             onKeyDown={trackCaps}
             aria-describedby={capsLock ? "caps-warning" : undefined}
@@ -72,25 +66,23 @@ export function LoginForm() {
         </div>
       </div>
 
-      {/* Where the reference keeps "Remember me / Forgot password". Neither
-          applies here - the password lives in People - so the row carries the
-          Caps Lock warning instead, and otherwise says where to change it. */}
-      <div className="flex min-h-5 items-center justify-between gap-3 text-xs">
+      {/* No "forgot password" here - the password lives in People, not
+          Review, so this says where to actually change it. */}
+      <div className="flex min-h-4 items-center justify-end text-xs">
         {capsLock ? (
           <p id="caps-warning" role="status" className="animate-fade-up flex items-center gap-1.5 font-medium text-warning">
             <span aria-hidden className="inline-block size-1.5 rounded-full bg-warning" />
             Caps Lock is on
           </p>
         ) : (
-          <span />
+          <span className="text-white/60">Change your password in ONEVIEW People</span>
         )}
-        <span className="text-muted-foreground">Change your password in ONEVIEW People</span>
       </div>
 
       {errorMessage && (
         <p
           role="alert"
-          className="animate-fade-up flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive-subtle px-3 py-2.5 text-sm text-destructive"
+          className="animate-fade-up flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive-subtle px-3 py-2.5 text-sm text-destructive"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           {errorMessage}
@@ -101,14 +93,9 @@ export function LoginForm() {
         type="submit"
         size="lg"
         loading={isPending}
-        className={cn(
-          "group h-12 w-full rounded-2xl bg-gradient-to-b from-slate-800 to-slate-950 text-[14px] font-semibold text-white",
-          "shadow-[0_12px_24px_-12px_rgba(2,6,23,0.7)] transition hover:from-slate-700 hover:to-slate-900",
-          "disabled:opacity-60"
-        )}
+        className="h-12 w-full rounded-xl bg-brand text-[14px] font-bold uppercase tracking-wide text-brand-foreground shadow-[0_12px_24px_-10px_rgb(8_102_255/0.6)] hover:bg-brand-hover"
       >
-        {isPending ? "Signing in…" : "Login To Your Account"}
-        {!isPending && <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />}
+        {isPending ? "Signing in…" : "Sign in"}
       </Button>
     </form>
   );

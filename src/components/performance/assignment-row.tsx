@@ -38,10 +38,10 @@ export function AssignmentRow({
         <p className="text-xs text-muted-foreground">{employee.meta}</p>
       </td>
       <td className="min-w-52 px-4 py-3">
-        <Dropdown value={templateId} onChange={setTemplateId} options={templates} placeholder="Choose scorecard…" />
+        <Dropdown value={templateId} onChange={setTemplateId} options={templates} placeholder="Choose scorecard…" searchable />
       </td>
       <td className="min-w-52 px-4 py-3">
-        <Dropdown value={scorerUserId} onChange={setScorerUserId} options={scorers} placeholder="Choose scorer…" />
+        <Dropdown value={scorerUserId} onChange={setScorerUserId} options={scorers} placeholder="Choose scorer…" searchable />
       </td>
       <td className="px-4 py-3">
         <form action={formAction} className="flex items-center justify-end gap-2">

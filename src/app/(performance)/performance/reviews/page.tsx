@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PeriodFilter } from "@/components/hr/period-filter";
 import { ScopeFilter } from "@/components/hr/scope-filter";
+import { SearchField } from "@/components/shared/search-field";
 import { ReviewStatusBadge } from "@/components/performance/review-status-badge";
 import { ScoreMeter } from "@/components/performance/score-meter";
 import { Panel } from "@/components/performance/dashboard-widgets";
@@ -21,9 +22,10 @@ import { formatPeriodValue, formatReviewPeriod, parseReviewPeriod, selectablePer
 export default async function ReviewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; org?: string; department?: string; tab?: string; view?: string }>;
+  searchParams: Promise<{ period?: string; org?: string; department?: string; tab?: string; view?: string; q?: string }>;
 }) {
   const params = await searchParams;
+  const q = params.q?.trim().toLowerCase() ?? "";
   const periods = selectablePeriods(12);
   // Defaults to the month in play: early in a month that is still last month's.
   const period = (params.period && parseReviewPeriod(params.period)) || periodInPlay(new Date());
@@ -52,7 +54,8 @@ export default async function ReviewsPage({
   // what the scoring tree actually makes them the reviewer for). Anyone
   // else - an ordinary Team Lead with no sub-teams - only ever has one
   // team, so the toggle never appears and this is just their own people.
-  const rows = access.isStaff ? allRows : view === "department" ? deptRows : allRows.filter((r) => r.scorerUserId === access.user.id);
+  const scopedRows = access.isStaff ? allRows : view === "department" ? deptRows : allRows.filter((r) => r.scorerUserId === access.user.id);
+  const rows = q ? scopedRows.filter((r) => r.name.toLowerCase().includes(q) || r.scorerName.toLowerCase().includes(q)) : scopedRows;
 
   const mine = rows.filter((r) => r.reviewState === "SUBMITTED" && mayDecide({ id: access.user.id, canDecideAny: access.canDecideAny }, r.reviewerUserId));
   const withReviewers = rows.filter((r) => r.reviewState === "SUBMITTED" && !mine.includes(r));
@@ -81,15 +84,16 @@ export default async function ReviewsPage({
         }
         actions={
           <>
+            <SearchField className="w-full sm:w-56" placeholder="Search name…" />
             {access.isStaff && <ScopeFilter organizations={organizations} />}
-            <PeriodFilter periods={periodOptions} />
+            <PeriodFilter periods={periodOptions} defaultValue={periodValue} />
             {access.isStaff && <SendRemindersButton period={periodValue} />}
           </>
         }
       />
 
       {hasSubTeams && (
-        <nav className="mt-5 flex gap-2" aria-label="Scope">
+        <nav className="mt-5 flex gap-2 phone:overflow-x-auto phone:p-1" aria-label="Scope">
           {(
             [
               ["team", "My Team"],
@@ -214,36 +218,37 @@ function Section({
       {rows.length === 0 ? (
         <p className="rounded-2xl bg-card/60 px-5 py-6 text-center text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <Panel className="overflow-x-auto p-0">
-          <table className="data-table min-w-[900px]">
-            <thead>
-              <tr>
+        <Panel className="overflow-x-auto p-0 phone:overflow-visible phone:bg-transparent phone:shadow-none">
+          <table role="table" aria-label="Performance reviews" className="data-table mobile-review-table min-w-[900px]">
+            <thead role="rowgroup" className="phone:sr-only">
+              <tr role="row">
                 <th className="pl-6">Person</th>
                 <th>Scored by</th>
                 <th>Reviewer</th>
                 <th>Month score</th>
                 <th>Performance</th>
                 <th>Potential</th>
+                <th>Critical</th>
                 <th>Status</th>
                 <th />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {groups.map((g) => (
                 <Fragment key={g.key}>
                   {grouped && (
-                    <tr className="bg-muted/40">
-                      <td colSpan={8} className="pl-6 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <tr role="row" className="bg-muted/40 mobile-review-group">
+                      <td role="cell" colSpan={8} className="pl-6 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {g.label} · {g.rows.length}
                       </td>
                     </tr>
                   )}
                   {g.rows.map((r) => (
-                <tr key={r.employeeId}>
-                  <td className="pl-6">
+                <tr key={r.employeeId} role="row">
+                  <td role="cell" className="pl-6 mobile-review-wide">
                     <Link href={`/performance/people/${r.employeeId}?period=${periodValue}`} className="flex items-center gap-2.5 hover:text-brand">
                       <Avatar name={r.name} employeeId={r.employeeId} />
-                      <span className="leading-tight">
+                      <span className="leading-tight phone:min-w-0 phone:wrap-anywhere">
                         <span className="block font-medium">{r.name}</span>
                         <span className="block text-xs text-muted-foreground">{r.departmentName}</span>
                         {showNote && r.revisionNote && (
@@ -252,18 +257,24 @@ function Section({
                       </span>
                     </Link>
                   </td>
-                  <td className="text-muted-foreground">{r.scorerName}</td>
-                  <td className="text-muted-foreground">{r.reviewerName ?? "Straight to HR"}</td>
-                  <td>
+                  <td role="cell" className="text-muted-foreground"><ReviewFieldLabel>Scored by</ReviewFieldLabel>{r.scorerName}</td>
+                  <td role="cell" className="text-muted-foreground"><ReviewFieldLabel>Reviewer</ReviewFieldLabel>{r.reviewerName ?? "Straight to HR"}</td>
+                  <td role="cell" className="mobile-review-wide">
+                    <ReviewFieldLabel>Month score</ReviewFieldLabel>
                     <ScoreMeter score={r.average} max={r.maxTotal} />
                   </td>
-                  <td className="tabular-nums">{r.performance != null ? `${r.performance} / ${r.performanceMax}` : "-"}</td>
-                  <td className="tabular-nums">{r.potential != null ? `${r.potential} / ${r.potentialMax}` : "-"}</td>
-                  <td>
+                  <td role="cell" className="tabular-nums"><ReviewFieldLabel>Performance</ReviewFieldLabel>{r.performance != null ? `${r.performance} / ${r.performanceMax}` : "-"}</td>
+                  <td role="cell" className="tabular-nums"><ReviewFieldLabel>Potential</ReviewFieldLabel>{r.potential != null ? `${r.potential} / ${r.potentialMax}` : "-"}</td>
+                  <td role="cell" className={cn("tabular-nums", r.deduction > 0 && "font-medium text-destructive")}>
+                    <ReviewFieldLabel>Critical</ReviewFieldLabel>
+                    {r.deduction > 0 ? `-${r.deduction}` : "-"}
+                  </td>
+                  <td role="cell">
+                    <ReviewFieldLabel>Status</ReviewFieldLabel>
                     <ReviewStatusBadge state={r.reviewState} />
                   </td>
-                  <td className="pr-6">
-                    <div className="flex items-center justify-end gap-2">
+                  <td role="cell" className="pr-6 mobile-review-wide">
+                    <div className="flex items-center justify-end gap-2 phone:flex-wrap phone:justify-start">
                       {decide && r.reviewId ? (
                         <ReviewDecision reviewId={r.reviewId} personName={r.name} size="sm" />
                       ) : null}
@@ -285,4 +296,8 @@ function Section({
       )}
     </section>
   );
+}
+
+function ReviewFieldLabel({ children }: { children: string }) {
+  return <span aria-hidden="true" className="hidden text-xs font-medium text-muted-foreground phone:block">{children}</span>;
 }

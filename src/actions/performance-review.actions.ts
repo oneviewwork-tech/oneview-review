@@ -6,7 +6,7 @@ import { writeAuditEvent } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/rbac";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
 import { parseReviewPeriod } from "@/domain/review/period";
-import { scoreMonth, type RawScores } from "@/domain/performance/engine";
+import { scoreMonth, roundPoints, type RawScores } from "@/domain/performance/engine";
 import { canDecide, canSubmit, mayDecide, periodInPlay, reviewerOf, type ReviewerEdge } from "@/domain/performance/workflow";
 import { getPerformanceAccess, canScore } from "@/services/performance/access";
 import { getVersionForPeriod, kpiDefsOf, MAX_WEEKS, stateOf, isPeopleDepartmentHead } from "@/services/performance/data";
@@ -31,7 +31,7 @@ async function monthSnapshot(employeeId: string, templateId: string, period: Dat
   const weeks: RawScores[] = Array.from({ length: MAX_WEEKS }, () => ({}));
   for (const s of scores) weeks[s.week - 1][s.kpiId] = s.value;
   const month = scoreMonth(kpis, weeks, deduction._sum.points ?? 0);
-  return { ...month, maxTotal: kpis.reduce((sum, k) => sum + k.maxPoints, 0), hasScorecard: !!version };
+  return { ...month, maxTotal: roundPoints(kpis.reduce((sum, k) => sum + k.maxPoints, 0)), hasScorecard: !!version };
 }
 
 /**

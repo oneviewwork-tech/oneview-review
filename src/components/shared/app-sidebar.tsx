@@ -171,6 +171,14 @@ export function AppSidebarLayout({
 
   const initials = userName.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
+  // The bottom bar on a phone: the first few items across every section,
+  // flattened in order, so the person's main task area always has a tab -
+  // whatever's left (Setup, Admin, anything past the first 4) stays one tap
+  // away behind "More", which opens the same drawer as the header button.
+  const allItems = sections.flatMap((s) => s.items);
+  const bottomItems = allItems.slice(0, 4);
+  const hasMore = allItems.length > bottomItems.length;
+
   // ── One link ──
   const sideLink = (item: NavItem, wide: boolean, nested = false) => {
     const Icon = ICONS[item.icon];
@@ -369,26 +377,69 @@ export function AppSidebarLayout({
       )}
 
       <div className={cn("flex min-w-0 flex-1 flex-col transition-[padding] duration-200", expanded ? "lg:pl-[272px]" : "lg:pl-[92px]")}>
-        {/* Top strip: menu + brand on phones; bell and switcher everywhere. */}
-        <header className="sticky top-0 z-30 flex items-center gap-2 px-4 pt-3 sm:px-6 lg:justify-end lg:px-8 lg:pt-4">
+        {/* Top strip: menu + brand on phones; bell and switcher everywhere.
+            Empty on desktop except the bell, but it's a full-width sticky
+            box - pointer-events-none keeps its empty span from silently
+            swallowing clicks meant for whatever the page renders right
+            underneath it at the top of the scroll area; each real control
+            opts back in with pointer-events-auto. */}
+        <header className="sticky top-0 z-30 flex items-center gap-2 px-4 pt-3 pointer-events-none sm:px-6 lg:justify-end lg:px-8 lg:pt-4">
           <button
             type="button"
             onClick={() => setDrawer(true)}
             aria-label="Open menu"
-            className="flex size-11 items-center justify-center rounded-full bg-card shadow-md lg:hidden"
+            className="pointer-events-auto flex size-11 items-center justify-center rounded-full bg-card shadow-md lg:hidden"
           >
             <Menu className="size-5" />
           </button>
-          <Link href="/" aria-label="ONEVIEW Review home" className="flex h-11 min-w-0 items-center rounded-full bg-card px-4 shadow-md lg:hidden">
+          <Link href="/" aria-label="ONEVIEW Review home" className="pointer-events-auto flex h-11 min-w-0 items-center rounded-full bg-card px-4 shadow-md lg:hidden">
             <BrandLogo brand={brand} />
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="pointer-events-auto ml-auto flex items-center gap-2">
             {switcher && <div className="lg:hidden">{switcher}</div>}
             {bell}
           </div>
         </header>
-        <main className="w-full min-w-0 flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">{children}</main>
+        <main className="w-full min-w-0 flex-1 px-4 pb-28 pt-2 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
       </div>
+
+      {/* Phone/tablet: a floating bottom tab bar instead of relying only on
+          the drawer - the first few items across every section, flattened,
+          plus a "More" tab that opens the same drawer as the header
+          button for everything else. */}
+      <nav
+        aria-label="Primary"
+        className="fixed inset-x-4 bottom-4 z-40 flex items-center justify-between gap-1 rounded-full bg-ink px-2 py-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)] lg:hidden"
+      >
+        {bottomItems.map((item) => {
+          const Icon = ICONS[item.icon];
+          const active = isActive(item);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-150",
+                active ? "bg-white text-ink" : "text-white/70 hover:text-white"
+              )}
+            >
+              <Icon className="size-5 shrink-0" strokeWidth={1.75} />
+              {active && <span className="truncate">{item.label}</span>}
+            </Link>
+          );
+        })}
+        {hasMore && (
+          <button
+            type="button"
+            onClick={() => setDrawer(true)}
+            aria-label="More"
+            className="flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-white/70 transition-colors duration-150 hover:text-white"
+          >
+            <Menu className="size-5" strokeWidth={1.75} />
+          </button>
+        )}
+      </nav>
     </div>
   );
 }

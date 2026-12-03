@@ -43,7 +43,7 @@ const GRADE_CHIP: Record<Grade, string> = {
 
 /** A rounded bento tile. */
 function Tile({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[1.75rem] bg-card p-6 shadow-sm", className)} {...props} />;
+  return <div className={cn("rounded-[1.75rem] bg-card p-6 shadow-sm phone:min-w-0 phone:rounded-3xl phone:shadow-md", className)} {...props} />;
 }
 
 /**
@@ -118,7 +118,10 @@ export function MyScorecard({
     .join("")
     .toUpperCase();
   const kpiCount = kras.reduce((n, k) => n + k.kpis.length, 0);
-  const total = performanceMax + potentialMax;
+  // Rounded: adding two already-clean numbers can still land on a float like
+  // 99.96000000000001 (binary floating point can't represent most decimals
+  // exactly), and this is a label people read, not a value fed into more math.
+  const total = Math.round((performanceMax + potentialMax) * 100) / 100;
   const stage = state === "CONFIRMED" ? "Confirmed" : state === "SUBMITTED" ? "In review" : "Being scored";
 
   return (
@@ -150,7 +153,7 @@ export function MyScorecard({
             </Figure>
           )}
         </div>
-        <div className="flex gap-10">
+        <div className="flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-10 phone:grid phone:w-full phone:grid-cols-3 phone:gap-2 phone:rounded-3xl phone:bg-card phone:p-4 phone:shadow-md">
           <BigNumber value={kras.length} label="KRAs" />
           <BigNumber value={kpiCount} label="KPIs" />
           <BigNumber value={total} label="Points / week" />
@@ -158,7 +161,7 @@ export function MyScorecard({
       </div>
 
       {/* ── Bento ──────────────────────────────────────────────────── */}
-      <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4 phone:grid-cols-1">
         {/* Who */}
         <Tile className="relative flex min-h-72 flex-col justify-end overflow-hidden bg-ink p-6 text-white">
           {photoUrl ? (
@@ -338,10 +341,10 @@ export function MyScorecard({
         </Tile>
 
         {/* Measured on — wide */}
-        <Tile className="md:col-span-2 lg:col-span-2">
+        <Tile className="md:col-span-2 lg:col-span-2 phone:col-span-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-lg font-semibold">{you ? "What you're measured on" : `${monthLabel}: month average per KPI`}</p>
-            <div className="flex gap-2 text-xs font-semibold">
+            <div className="flex gap-2 text-xs font-semibold phone:flex-wrap">
               <span className="rounded-full bg-brand-subtle px-3 py-1 text-brand">Performance · {performanceMax}</span>
               <span className="rounded-full bg-chart-pink/15 px-3 py-1 text-chart-pink">Potential · {potentialMax}</span>
             </div>
@@ -423,9 +426,9 @@ function Figure({ label, className, children }: { label: string; className?: str
 
 function BigNumber({ value, label }: { value: number; label: string }) {
   return (
-    <div className="text-right">
-      <p className="text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
+    <div className="text-right phone:min-w-0 phone:text-left">
+      <p className="whitespace-nowrap text-2xl phone:text-metric-lg font-semibold tabular-nums tracking-tight sm:text-4xl lg:text-5xl">{value}</p>
+      <p className="whitespace-nowrap text-xs text-muted-foreground phone:whitespace-normal">{label}</p>
     </div>
   );
 }

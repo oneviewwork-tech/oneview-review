@@ -73,6 +73,15 @@ export interface WeekResult {
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
+/**
+ * For a maxPoints total built by summing several KPIs outside this module.
+ * Binary floating point can't represent most decimals exactly, so even
+ * clean 2dp inputs (16.67 + 16.67 + 16.67) can land on something like
+ * 50.00999999999999 once added - this is for values people read, not
+ * further math, so 2dp is enough to make that invisible.
+ */
+export const roundPoints = (n: number) => Math.round(n * 100) / 100;
+
 /** Points awarded for one KPI, or null when nothing was entered. */
 export function kpiPoints(kpi: KpiDef, raw: number | null | undefined): number | null {
   if (raw == null || Number.isNaN(raw)) return null;
@@ -141,9 +150,15 @@ export function scoreMonth(
   deduction = 0
 ): MonthResult {
   const results = weeks.filter((w) => kpis.some((k) => w[k.id] != null)).map((w) => scoreWeek(kpis, w));
+  // A KPI's own maxPoints can carry float noise from how it was imported
+  // (e.g. a total divided three ways and never rounded) - round() here
+  // keeps that from surfacing as a 15-digit number in every total and
+  // average built from it.
   const empty = scoreWeek(kpis, {}).parts;
+  const performanceMax = round(empty.performanceMax);
+  const potentialMax = round(empty.potentialMax);
   if (results.length === 0) {
-    return { average: null, base: null, deduction, weeksScored: 0, performance: null, potential: null, performanceMax: empty.performanceMax, potentialMax: empty.potentialMax };
+    return { average: null, base: null, deduction, weeksScored: 0, performance: null, potential: null, performanceMax, potentialMax };
   }
   const avg = (pick: (r: WeekResult) => number) => round(results.reduce((a, r) => a + pick(r), 0) / results.length);
   const base = avg((r) => r.total);
@@ -154,8 +169,8 @@ export function scoreMonth(
     weeksScored: results.length,
     performance: avg((r) => r.parts.performance),
     potential: avg((r) => r.parts.potential),
-    performanceMax: empty.performanceMax,
-    potentialMax: empty.potentialMax,
+    performanceMax,
+    potentialMax,
   };
 }
 

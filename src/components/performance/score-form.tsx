@@ -154,30 +154,33 @@ export function ScoreForm({
         })}
       </div>
     )}
-    <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="mt-5 grid items-start gap-5 phone:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-5">
-      <Card className="p-5">
+      <Card className="p-5 phone:rounded-3xl phone:border-0 phone:shadow-md">
         <div className={cn("grid gap-4", !strip && "sm:grid-cols-2")}>
           {!strip && (
             <div className="space-y-1.5">
-              <Label>Person</Label>
+              <Label htmlFor="score-person">Person</Label>
               <Dropdown
+                id="score-person"
+                className="phone:min-w-0"
                 value={employeeId}
                 onChange={(v) => go({ employee: v, week: undefined })}
                 options={people.map((p) => ({ value: p.id, label: p.name, hint: p.hint }))}
+                searchable
               />
             </div>
           )}
           <div className={cn("space-y-1.5", strip && "sm:max-w-xs")}>
-            <Label>Month</Label>
-            <Dropdown value={period} onChange={(v) => go({ period: v })} options={periodOptions} />
+            <Label htmlFor="score-month">Month</Label>
+            <Dropdown id="score-month" value={period} onChange={(v) => go({ period: v })} options={periodOptions} />
           </div>
         </div>
 
         {/* Weeks as buttons: scored ones ticked, the next one open, later ones locked. */}
         <div className="mt-4">
           <Label>Week</Label>
-          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Week">
+          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 phone:flex phone:overflow-x-auto phone:p-1" role="radiogroup" aria-label="Week">
             {weekOptions.map((o) => {
               const n = Number(o.value);
               const active = n === week;
@@ -193,14 +196,14 @@ export function ScoreForm({
                   disabled={locked && !active}
                   onClick={() => go({ week: n })}
                   className={cn(
-                    "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-ui",
-                    active ? "border-brand bg-brand-subtle" : "border-border bg-card hover:bg-accent",
+                    "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-ui phone:min-h-11 phone:shrink-0 phone:rounded-full phone:border-transparent",
+                    active ? "border-brand bg-brand-subtle phone:bg-ink phone:text-ink-foreground" : "border-border bg-card hover:bg-accent phone:bg-muted",
                     locked && !active && "cursor-not-allowed opacity-50 hover:bg-card"
                   )}
                 >
                   <span className="min-w-0">
-                    <span className={cn("block text-sm font-semibold", active && "text-brand")}>{title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{range}</span>
+                    <span className={cn("block text-sm font-semibold", active && "text-brand phone:text-ink-foreground")}>{title}</span>
+                    <span className={cn("block truncate text-xs text-muted-foreground", active && "phone:text-ink-foreground/80")}>{range}</span>
                   </span>
                   {done ? (
                     <CheckCircle2 className="size-4 shrink-0 text-success" />
@@ -292,7 +295,7 @@ export function ScoreForm({
       </div>
 
       <div className="space-y-5">
-        <Card className="p-4 text-sm">
+        <Card className="p-4 text-sm phone:rounded-3xl phone:border-0 phone:shadow-md">
           <div className="flex items-center justify-between gap-2">
             <p className="text-metadata">{monthLabel}</p>
             <ReviewStatusBadge state={reviewState} />
@@ -318,7 +321,7 @@ export function ScoreForm({
           )}
         </Card>
 
-      <Card className="p-4 text-sm">
+      <Card className="p-4 text-sm phone:rounded-3xl phone:border-0 phone:shadow-md">
         <p className="text-metadata">Scoring</p>
         <p className="mt-2 text-muted-foreground">
           Award points from 0 up to each KPI&apos;s maximum. A month is the average of its scored weeks, so a week you
@@ -413,12 +416,12 @@ function WeekFields({
       {kras.map((kra) => (
         <section key={kra.id}>
           <h3 className="mb-2 text-sm font-semibold">{kra.name}</h3>
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border phone:space-y-2 phone:divide-y-0 phone:border-0">
             {kra.kpis.map((k) => {
               const err = fieldErrors?.[`value_${k.id}`]?.[0];
               return (
-                <li key={k.id} className="grid items-start gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_110px_minmax(0,1.2fr)]">
-                  <div className="min-w-0">
+                <li key={k.id} className="grid items-start gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_110px_minmax(0,1.2fr)] phone:grid-cols-[minmax(0,5rem)_minmax(0,1fr)] phone:gap-2 phone:rounded-2xl phone:bg-muted/50">
+                  <div className="min-w-0 phone:col-span-2 phone:wrap-anywhere">
                     <p className="text-sm font-medium">{k.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {k.mode === "RATING"
@@ -449,7 +452,7 @@ function WeekFields({
                       aria-label={`${k.name} ${k.mode === "RATING" ? "points" : "measured value"}`}
                       aria-invalid={!!err}
                       className={cn(
-                        "pr-7 [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+                        "pr-7 phone:h-11 phone:text-base [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
                         err && "border-destructive"
                       )}
                     />
@@ -478,7 +481,7 @@ function WeekFields({
                   </div>
                     {err && <p className="mt-1 text-xs text-destructive">{err}</p>}
                   </div>
-                  <Input name={`remark_${k.id}`} defaultValue={k.remark ?? ""} placeholder="Remark (optional)" maxLength={500} aria-label={`${k.name} remark`} />
+                  <Input className="phone:h-11 phone:text-base max-[360px]:col-span-2" name={`remark_${k.id}`} defaultValue={k.remark ?? ""} placeholder="Remark (optional)" maxLength={500} aria-label={`${k.name} remark`} />
                 </li>
               );
             })}
@@ -496,12 +499,12 @@ function WeekFields({
         </div>
       )}
 
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-3">
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-3 phone:static phone:rounded-b-3xl">
         <div className="flex items-center gap-3">
           <span className="text-metadata">Week {week} total</span>
           <ScoreMeter score={live ? live.total : null} max={live?.maxTotal ?? 0} />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 phone:flex-wrap">
           {state?.success && (
             <span className="flex items-center gap-1.5 text-sm text-success" role="status">
               <CheckCircle2 className="size-4" />

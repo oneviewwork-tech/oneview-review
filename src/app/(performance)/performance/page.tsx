@@ -426,13 +426,13 @@ export default async function PerformanceDashboardPage({
       )}
 
       {!access.isStaff && rows.length > 0 && (
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 phone:flex-nowrap phone:flex-col-reverse phone:items-stretch">
           <div className="flex w-full flex-1 flex-wrap items-end gap-4 sm:w-auto sm:gap-6">
             <ProgressPill className="w-full sm:w-52" label="Scored this month" percent={pct(scored.length, rows.length)} display={`${scored.length} of ${rows.length}`} tone="violet" />
             <ProgressPill className="w-full sm:w-44" label="Not scored yet" percent={pct(pending, rows.length)} display={`${pending} of ${rows.length}`} tone="pink" />
             <ProgressPill className="w-full sm:w-52" label="Average score" percent={total.percent ?? 0} display={total.percent == null ? "-" : `${formatPoints(total.percent)} / 100`} tone="blue" />
           </div>
-          <div className="flex flex-wrap gap-x-9 gap-y-4">
+          <div className="flex flex-wrap gap-x-9 gap-y-4 phone:grid phone:grid-cols-3 phone:gap-3 phone:rounded-3xl phone:bg-card phone:p-4 phone:shadow-md">
             <StatBubble icon={Users} value={rows.length} label="People" tint="violet" />
             <StatBubble icon={CalendarCheck} value={weeksEntered} label="Weeks scored" tint="pink" />
             <StatBubble icon={AlertTriangle} value={attention.length} label={`Below ${ATTENTION_BELOW}`} tint="blue" />
@@ -465,7 +465,7 @@ export default async function PerformanceDashboardPage({
             })()}
             <p className="mt-1 text-xs text-muted-foreground">Scored by {mine.scorer.name}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 phone:flex-wrap">
             <ReviewStatusBadge state={mine.reviewState} />
             <Link
               href={`/performance/people/${mine.employee.id}?period=${myPeriodValue}`}
@@ -508,7 +508,14 @@ export default async function PerformanceDashboardPage({
           periodValue={periodValue}
           counts={{
             people: rows.length,
-            scored: scored.length,
+            // Not scored.length (any week at all, including ones that
+            // haven't opened yet) - the Progress chart right below this
+            // can only show counts for weeks that have actually started,
+            // so this headline number uses the same week or it contradicts
+            // what's visibly on screen (e.g. "1 scored" over a chart still
+            // showing every week at 0, because that one score was entered
+            // for a week later in the month that hasn't arrived yet).
+            scored: [...late].reverse().find((w) => !w.upcoming)?.scored ?? 0,
             draft: byState("DRAFT"),
             submitted: byState("SUBMITTED"),
             sentBack: byState("NEEDS_REVISION"),
@@ -539,7 +546,7 @@ export default async function PerformanceDashboardPage({
         </>
       ) : (
         <>
-          <div className="mt-8 grid gap-5 lg:grid-cols-3">
+          <div className="mt-8 grid gap-5 lg:grid-cols-3 phone:grid-cols-1">
             <HeroCard
               icon={level === "team"}
               name={heroName}
@@ -588,7 +595,7 @@ export default async function PerformanceDashboardPage({
           </div>
 
           {/* The two short lists stack beside the KRA panel, so the row's height balances. */}
-          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          <div className="mt-5 grid gap-5 lg:grid-cols-3 phone:grid-cols-1">
             <div className="flex flex-col gap-5">
               <RankList
                 className="flex-1"

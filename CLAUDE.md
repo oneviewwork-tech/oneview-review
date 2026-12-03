@@ -1,5 +1,28 @@
 @AGENTS.md
 
+## Token discipline — follow strictly
+
+1. Investigate once, not iteratively. Before grepping/reading, think through
+   what the one or two searches that actually answer the question are. Don't
+   grep for a string, fail, then try five variations — read the relevant file
+   directly instead.
+2. No exploratory narration. Don't explain what you're about to check or why
+   step-by-step. State findings, not process.
+3. One clarifying question, not a survey. If something is genuinely
+   ambiguous, ask one tight question. Don't present three options with
+   paragraphs of tradeoffs unless explicitly asked to compare.
+4. Don't re-verify what already passed. If tsc/eslint/build passed once after
+   a change, don't re-run them again for an unrelated follow-up unless new
+   code was touched.
+5. Short answers by default. A yes/no or a one-line fact gets a one-line
+   reply. Save detail for when it's asked for.
+6. No restating the request back. Don't open a reply by paraphrasing what was
+   asked — just answer it.
+7. Batch, don't drip. If multiple files need the same kind of check, do it in
+   one pass, not one file at a time with a status update after each.
+8. Stop digging when the answer is found. Don't keep reading "just to be
+   thorough" once the root cause or fix is confirmed.
+
 # OneView Review
 
 ## Master Product Plan & Development Context

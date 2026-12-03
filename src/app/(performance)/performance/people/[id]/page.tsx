@@ -1,14 +1,12 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Clock, Target } from "lucide-react";
+import { Clock, Target } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Avatar } from "@/components/shared/avatar";
-import { PeriodFilter } from "@/components/hr/period-filter";
-import { ScoreMeter, formatPoints } from "@/components/performance/score-meter";
+import { formatPoints } from "@/components/performance/score-meter";
 import { FeedbackCard } from "@/components/performance/feedback-card";
 import { ReviewStatusBadge } from "@/components/performance/review-status-badge";
 import { ReviewDecision, SubmitMonthButton } from "@/components/performance/workflow-actions";
@@ -17,7 +15,7 @@ import { prisma } from "@/lib/prisma";
 import { getPerformanceAccess, canScore, canView } from "@/services/performance/access";
 import { getPersonFeedback } from "@/services/performance/feedback";
 import { getPersonPerformance, kpiDefsOf, MAX_WEEKS } from "@/services/performance/data";
-import { kpiPoints, partsOf } from "@/domain/performance/engine";
+import { kpiPoints, partsOf, roundPoints } from "@/domain/performance/engine";
 import { formatPeriodValue, formatReviewPeriod, parseReviewPeriod, selectablePeriods } from "@/domain/review/period";
 import { cn } from "@/lib/utils";
 import { bandOf } from "@/domain/performance/grading";
@@ -113,7 +111,7 @@ export default async function PersonPerformancePage({
   const kras = (version?.kras ?? []).map((kra) => ({
     id: kra.id,
     name: kra.name,
-    max: kra.kpis.reduce((n, k) => n + k.maxPoints, 0),
+    max: roundPoints(kra.kpis.reduce((n, k) => n + k.maxPoints, 0)),
     part: (kra.kpis[0] && partOf.get(kra.kpis[0].id)) || ("PERFORMANCE" as const),
     kpis: kra.kpis.map((k) => ({ id: k.id, name: k.name, max: k.maxPoints, description: k.description })),
   }));
@@ -228,7 +226,7 @@ export default async function PersonPerformancePage({
               />
             )}
           </>}>
-      <h2 className="mt-10 text-lg font-semibold">Week by week</h2>
+      <h2 className="mt-10 text-lg font-semibold phone:flex phone:items-center phone:gap-2"><Clock aria-hidden className="hidden size-8 shrink-0 rounded-xl bg-brand-subtle p-2 text-brand phone:block" />Week by week</h2>
       <div className="mt-3 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           {employeeView && !showScores && version && (
@@ -247,10 +245,10 @@ export default async function PersonPerformancePage({
           {!version ? (
             <EmptyState title="No scorecard in force for this month" description="This template's first version starts in a later month." />
           ) : (
-            <Card className="overflow-x-auto p-0">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left">
+            <Card className="overflow-x-auto p-0 phone:overflow-visible phone:border-0 phone:bg-transparent phone:shadow-none">
+              <table role="table" aria-label="Week by week scores" className="weekly-score-table w-full min-w-[560px] text-sm">
+                <thead role="rowgroup" className="phone:sr-only">
+                  <tr role="row" className="border-b border-border text-left">
                     <th className="text-metadata px-4 py-3 font-semibold">KRA / KPI</th>
                     <th className="text-metadata px-3 py-3 text-right font-semibold">Max</th>
                     {weeks.map((w) => (
@@ -260,9 +258,9 @@ export default async function PersonPerformancePage({
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {version.kras.map((kra, i) => {
-                    const kraMax = kra.kpis.reduce((s, k) => s + k.maxPoints, 0);
+                    const kraMax = roundPoints(kra.kpis.reduce((s, k) => s + k.maxPoints, 0));
                     // A heading where the scorecard moves into its next part (Performance 60 / Potential 40).
                     const part = kra.kpis[0] ? partOf.get(kra.kpis[0].id) : undefined;
                     const prev = i > 0 ? version.kras[i - 1].kpis[0] : undefined;
@@ -270,16 +268,16 @@ export default async function PersonPerformancePage({
                     return (
                       <Fragment key={kra.id}>
                       {startsPart && (
-                        <tr className="bg-brand-subtle/60">
-                          <td colSpan={2 + weeks.length} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-brand">
+                        <tr role="row" className="weekly-score-part bg-brand-subtle/60">
+                          <td role="cell" colSpan={2 + weeks.length} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-brand">
                             {part === "PERFORMANCE" ? `Performance · ${formatPoints(month.performanceMax)} pts` : `Potential · ${formatPoints(month.potentialMax)} pts`}
                           </td>
                         </tr>
                       )}
                       <KraBlock name={kra.name} max={kraMax}>
                         {kra.kpis.map((kpi) => (
-                          <tr key={kpi.id} className="border-b border-border/60">
-                            <td className="px-4 py-2 pl-8">
+                          <tr role="row" key={kpi.id} className="weekly-score-card border-b border-border/60">
+                            <td role="cell" className="weekly-score-name px-4 py-2 pl-8">
                               <span>{kpi.name}</span>
                               {kpi.mode === "TARGET" && kpi.target != null && (
                                 <span className="ml-2 text-xs text-muted-foreground">
@@ -287,16 +285,17 @@ export default async function PersonPerformancePage({
                                 </span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{formatPoints(kpi.maxPoints)}</td>
+                            <td role="cell" className="px-3 py-2 text-right tabular-nums text-muted-foreground"><WeeklyCellLabel>Max</WeeklyCellLabel>{formatPoints(kpi.maxPoints)}</td>
                             {weeks.map((w) => {
                               const pts = pointsFor(kpi.id, w);
                               const raw = entries.get(w)?.get(kpi.id);
                               return (
-                                <td
+                                <td role="cell"
                                   key={w}
                                   className={cn("px-3 py-2 text-right tabular-nums", pts == null && "text-muted-foreground")}
                                   title={kpi.mode === "TARGET" && raw ? `Measured ${raw.value}` : undefined}
                                 >
+                                  <WeeklyCellLabel>Wk {w}</WeeklyCellLabel>
                                   {pts == null ? "·" : formatPoints(pts)}
                                 </td>
                               );
@@ -307,11 +306,12 @@ export default async function PersonPerformancePage({
                       </Fragment>
                     );
                   })}
-                  <tr className="bg-muted/50 font-semibold">
-                    <td className="px-4 py-3">{exactScores ? "Week total" : "Total"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatPoints(maxTotal)}</td>
+                  <tr role="row" className="weekly-score-card bg-muted/50 font-semibold">
+                    <td role="cell" className="weekly-score-name px-4 py-3">{exactScores ? "Week total" : "Total"}</td>
+                    <td role="cell" className="px-3 py-3 text-right tabular-nums"><WeeklyCellLabel>Max</WeeklyCellLabel>{formatPoints(maxTotal)}</td>
                     {weeks.map((w) => (
-                      <td key={w} className="px-3 py-3 text-right tabular-nums">
+                      <td role="cell" key={w} className="px-3 py-3 text-right tabular-nums">
+                        <WeeklyCellLabel>Wk {w}</WeeklyCellLabel>
                         {weekTotals.get(w) ? formatPoints(weekTotals.get(w)!.total) : "·"}
                       </td>
                     ))}
@@ -407,12 +407,16 @@ export default async function PersonPerformancePage({
 function KraBlock({ name, max, children }: { name: string; max: number; children: React.ReactNode }) {
   return (
     <>
-      <tr className="border-b border-border bg-muted/30">
-        <td className="px-4 py-2 font-semibold">{name}</td>
-        <td className="px-3 py-2 text-right text-xs font-semibold tabular-nums text-muted-foreground">{formatPoints(max)}</td>
-        <td colSpan={5} />
+      <tr role="row" className="weekly-score-heading border-b border-border bg-muted/30">
+        <td role="cell" className="px-4 py-2 font-semibold">{name}</td>
+        <td role="cell" className="px-3 py-2 text-right text-xs font-semibold tabular-nums text-muted-foreground">{formatPoints(max)}<span aria-hidden="true" className="hidden phone:inline"> pts</span></td>
+        <td role="cell" colSpan={5} className="phone:hidden" />
       </tr>
       {children}
     </>
   );
+}
+
+function WeeklyCellLabel({ children }: { children: React.ReactNode }) {
+  return <span aria-hidden="true" className="hidden text-xs font-normal text-muted-foreground phone:block">{children}</span>;
 }

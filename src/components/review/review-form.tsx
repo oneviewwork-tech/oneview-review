@@ -178,6 +178,7 @@ export function ReviewForm({
               label: e.name,
               hint: e.designation ?? undefined,
             }))}
+            searchable
           />
           {/* The address is confirmation, not an input — showing it as a
               disabled field invited people to try to edit it. */}
