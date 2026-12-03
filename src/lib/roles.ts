@@ -24,13 +24,8 @@ export function homePathForRole(role: UserRole): string {
     case "DEPARTMENT_HEAD":
       return "/review";
     case "HR":
-      return "/overview";
     case "ADMIN":
-      // Admin is a superset of HR, so the operational dashboard is a more
-      // useful landing than the setup screens.
-      return "/overview";
     case "EMPLOYEE":
-      // Signed in through People with no Review duties: their own scorecard.
       return "/performance";
   }
 }
