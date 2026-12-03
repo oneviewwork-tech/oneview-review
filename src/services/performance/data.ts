@@ -3,7 +3,9 @@ import { scoreWeek, scoreMonth, type KpiDef, type RawScores, type MonthResult } 
 import type { PerfReviewStatus, Prisma } from "@prisma/client";
 import type { ReviewState } from "@/domain/performance/workflow";
 
-export const MAX_WEEKS = 5;
+// 6, not 5: a 31-day month that opens on a Sunday gets a 1-day stub Week 1
+// plus 5 full Monday-starting weeks (e.g. August 2027).
+export const MAX_WEEKS = 6;
 
 const versionInclude = {
   kras: { orderBy: { sortOrder: "asc" }, include: { kpis: { orderBy: { sortOrder: "asc" } } } },

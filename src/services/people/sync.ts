@@ -37,26 +37,27 @@ interface PeopleSql {
   designation: string | null;
   scorerLogin: string | null;
   scorerOfficial: string | null;
-  hasTeamLead: boolean;
   mgrFirst: string | null;
   mgrLast: string | null;
   loginEmail: string | null;
 }
 
 /** Read-only: ONEVIEW People's employees, from its `public` tables. */
-async function loadPeopleRows(SYNC_ORGS: string[]): Promise<(PeopleRow & { scorerEmails: string[]; hasTeamLead: boolean })[]> {
+async function loadPeopleRows(SYNC_ORGS: string[]): Promise<(PeopleRow & { scorerEmails: string[] })[]> {
   const rows = await prisma.$queryRaw<PeopleSql[]>`
     SELECT e."id", e."firstName", e."lastName", coalesce(nullif(lower(trim(e."officialEmail")), ''), lower(trim(u."email")), '') AS "officialEmail",
            e."employmentStatus"::text AS "status", e."archivedAt", o."code" AS "orgCode",
            dep."name" AS "department", dep."code" AS "departmentCode", d."title" AS "designation",
-           lower(su."email") AS "scorerLogin", lower(scorer."officialEmail") AS "scorerOfficial", e."dottedLineManagerId" IS NOT NULL AS "hasTeamLead", m."firstName" AS "mgrFirst", m."lastName" AS "mgrLast", lower(u."email") AS "loginEmail"
+           lower(su."email") AS "scorerLogin", lower(scorer."officialEmail") AS "scorerOfficial", m."firstName" AS "mgrFirst", m."lastName" AS "mgrLast", lower(u."email") AS "loginEmail"
     FROM "public"."Employee" e
     JOIN "public"."Organization" o ON o."id" = e."organizationId"
     LEFT JOIN "public"."Department" dep ON dep."id" = e."departmentId"
     LEFT JOIN "public"."Designation" d ON d."id" = e."designationId"
     LEFT JOIN "public"."Employee" m ON m."id" = e."reportingManagerId"
     LEFT JOIN "public"."User" u ON u."employeeId" = e."id"
-    -- People stores the employee profile's Team Lead as the dotted-line manager.
+    -- The scorer is the Team Lead field when set, else the reporting
+    -- manager - and either one changing in People now re-points Review's
+    -- scorer to match (see the reassignment loop below).
     LEFT JOIN "public"."Employee" scorer ON scorer."id" = COALESCE(e."dottedLineManagerId", e."reportingManagerId")
     LEFT JOIN "public"."User" su ON su."employeeId" = scorer."id"
     WHERE o."code" = ANY(${SYNC_ORGS}::text[])
@@ -71,7 +72,6 @@ async function loadPeopleRows(SYNC_ORGS: string[]): Promise<(PeopleRow & { score
     departmentCode: r.departmentCode,
     designation: r.designation,
     scorerEmails: [r.scorerLogin, r.scorerOfficial].filter((email): email is string => !!email),
-    hasTeamLead: r.hasTeamLead,
     manager: r.mgrFirst ? `${r.mgrFirst} ${r.mgrLast ?? ""}`.trim() : null,
     // Still working here: on notice counts (they are reviewed until they leave).
     active: (r.status === "ACTIVE" || r.status === "ON_NOTICE") && !r.archivedAt,
@@ -251,7 +251,11 @@ export async function runPeopleSync(options: { apply: boolean; actor: { id: stri
     if (scorers.size !== 1) continue;
     const [scorerUserId] = scorers;
     if (e.perfAssignment) {
-      if (p.hasTeamLead && e.perfAssignment.scorerUserId !== scorerUserId) {
+      // Follows a scorer change from either source - an explicit Team Lead
+      // field or, lacking one, a reporting-manager change - not just a
+      // Team Lead change as before. Whoever People now says scores this
+      // person is who scores them in Review too.
+      if (e.perfAssignment.scorerUserId !== scorerUserId) {
         reassignments.push({ employeeId: e.id, previousScorerId: e.perfAssignment.scorerUserId, scorerUserId });
       }
       continue;
