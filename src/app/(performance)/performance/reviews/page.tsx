@@ -160,8 +160,11 @@ export default async function ReviewsPage({
             periodValue={periodValue}
             empty={activeTab.empty}
             decide={activeTab.key === "waiting"}
+            reopen={activeTab.key === "confirmed"}
             showNote={activeTab.key === "sent"}
             viewerId={access.isStaff ? null : access.user.id}
+            currentUserId={access.user.id}
+            canDecideAny={access.canDecideAny}
           />
         </div>
       )}
@@ -174,14 +177,22 @@ function Section({
   periodValue,
   empty,
   decide,
+  reopen,
   showNote,
   viewerId,
+  currentUserId,
+  canDecideAny,
 }: {
   rows: TeamRow[];
   periodValue: string;
   empty: string;
   /** Confirm / Send back right in the row. */
   decide?: boolean;
+  /** A confirmed row: shown only to its actual reviewer (or to canDecideAny
+      staff when nobody reviewed it - a straight-to-HR confirmation), so
+      it's not a dead end once confirmed, but it's still the reviewer's call
+      to re-open their own decision, not any staff member overriding it. */
+  reopen?: boolean;
   /** Show the reviewer's note (sent-back rows). */
   showNote?: boolean;
   /**
@@ -194,6 +205,10 @@ function Section({
    * Null for HR/Admin, who already filter by organization/department.
    */
   viewerId?: string | null;
+  /** Who's looking, for the reopen check - same rule confirmReview and
+      requestRevision themselves enforce, via mayDecide(). */
+  currentUserId: string;
+  canDecideAny: boolean;
 }) {
   const groups: { key: string; label: string; rows: TeamRow[] }[] = [];
   if (viewerId) {
@@ -277,6 +292,8 @@ function Section({
                     <div className="flex items-center justify-end gap-2 phone:flex-wrap phone:justify-start">
                       {decide && r.reviewId ? (
                         <ReviewDecision reviewId={r.reviewId} personName={r.name} size="sm" />
+                      ) : reopen && r.reviewId && mayDecide({ id: currentUserId, canDecideAny }, r.reviewerUserId) ? (
+                        <ReviewDecision reviewId={r.reviewId} personName={r.name} size="sm" mode="reopen" />
                       ) : null}
                       <Link
                         href={`/performance/people/${r.employeeId}?period=${periodValue}`}

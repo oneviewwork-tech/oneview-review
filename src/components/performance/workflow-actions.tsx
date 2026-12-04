@@ -75,8 +75,26 @@ export function SubmitMonthButton({
   );
 }
 
-/** Reviewer: confirm (it goes to HR) or send it back with a note. */
-export function ReviewDecision({ reviewId, personName, size }: { reviewId: string; personName: string; size?: "sm" }) {
+/**
+ * Reviewer: confirm (it goes to HR) or send it back with a note.
+ *
+ * `mode="reopen"` is the same send-back-with-a-note path, used instead on
+ * an already-CONFIRMED month: there's no Confirm button (it's already
+ * confirmed) and the copy says "re-score" rather than "send back", but the
+ * underlying action, permission check and scorer notification are
+ * identical - a mis-scored confirmed month isn't a dead end.
+ */
+export function ReviewDecision({
+  reviewId,
+  personName,
+  size,
+  mode = "decide",
+}: {
+  reviewId: string;
+  personName: string;
+  size?: "sm";
+  mode?: "decide" | "reopen";
+}) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
@@ -95,18 +113,24 @@ export function ReviewDecision({ reviewId, personName, size }: { reviewId: strin
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button size={size} disabled={pending} onClick={() => run(() => confirmReview(reviewId))}>
-        <Check className="size-4" /> Confirm
-      </Button>
+      {mode === "decide" && (
+        <Button size={size} disabled={pending} onClick={() => run(() => confirmReview(reviewId))}>
+          <Check className="size-4" /> Confirm
+        </Button>
+      )}
       <Button size={size} variant="outline" disabled={pending} onClick={() => setOpen(true)}>
-        <Undo2 className="size-4" /> Send back
+        <Undo2 className="size-4" /> {mode === "reopen" ? "Re-score" : "Send back"}
       </Button>
 
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title={`Send ${personName}'s scores back`}
-        description="They'll get your note by email and can edit the scores and resubmit."
+        title={mode === "reopen" ? `Send ${personName}'s confirmed month back for re-scoring` : `Send ${personName}'s scores back`}
+        description={
+          mode === "reopen"
+            ? "This un-confirms the month and hands it back to whoever scored it. They'll get your note by email and can edit the scores and resubmit."
+            : "They'll get your note by email and can edit the scores and resubmit."
+        }
       >
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -137,7 +161,7 @@ export function ReviewDecision({ reviewId, personName, size }: { reviewId: strin
                 )
               }
             >
-              {pending ? "Sending…" : "Send back"}
+              {pending ? "Sending…" : mode === "reopen" ? "Send for re-score" : "Send back"}
             </Button>
           </div>
         </div>

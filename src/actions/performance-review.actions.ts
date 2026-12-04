@@ -203,7 +203,13 @@ export async function confirmReview(reviewId: string): Promise<ActionResult> {
   return ok(undefined, `Confirmed ${review.employee.name}'s ${monthLabel(review.period)}. It is now with HR.`);
 }
 
-/** The reviewer sends it back to the Team Lead with a note saying what to fix. */
+/**
+ * The reviewer sends it back to the Team Lead with a note saying what to
+ * fix - either while it's still waiting on them (SUBMITTED), or after the
+ * fact when a mistake is found post-confirmation (CONFIRMED): a month that
+ * was signed off wrong needs the same "back to the scorer with a reason"
+ * path, not a dead end just because HR already has it.
+ */
 export async function requestRevision(reviewId: string, note: string): Promise<ActionResult> {
   const trimmed = note.trim();
   if (trimmed.length < 5) return fail("Tell them what to change (a few words at least).");
@@ -211,7 +217,7 @@ export async function requestRevision(reviewId: string, note: string): Promise<A
 
   const { access, review } = await loadForDecision(reviewId);
   if (!review) return fail("That submission no longer exists.");
-  if (!canDecide(review.status)) return fail("This submission is not waiting for review.");
+  if (!canDecide(review.status) && review.status !== "CONFIRMED") return fail("This submission is not waiting for review.");
   const now = new Date();
 
   await prisma.$transaction(async (tx) => {
