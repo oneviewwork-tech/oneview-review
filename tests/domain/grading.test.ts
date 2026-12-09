@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_GRADE_SETTINGS as D, gradeOf, healthOf, validateSettings } from "@/domain/performance/grading";
+import { countGrades, DEFAULT_GRADE_SETTINGS as D, gradeOf, healthOf, validateSettings } from "@/domain/performance/grading";
+
+describe("countGrades", () => {
+  it("groups confirmed scores by HR's cutoffs and skips missing scores", () => {
+    const settings = { ...D, gradeA: 90, gradeB: 75 };
+    expect(countGrades([91.25, 90, 89.9, 75, 74.9, 0, null], settings)).toEqual({ A: 2, B: 2, C: 2 });
+    expect(countGrades([null], settings)).toEqual({ A: 0, B: 0, C: 0 });
+  });
+});
 
 describe("gradeOf (sheet defaults: A >= 85, B 70-84, C < 70)", () => {
   it.each([

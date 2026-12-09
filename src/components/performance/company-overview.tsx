@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Building2, Check, Target, Users, X } from "lucide-react";
 import { Panel } from "@/components/performance/dashboard-widgets";
 import { formatPoints } from "@/components/performance/score-meter";
-import { gradeOf, type GradeSettings } from "@/domain/performance/grading";
+import { countGrades, type GradeSettings } from "@/domain/performance/grading";
 import { cn } from "@/lib/utils";
 
 export interface OverviewMonth {
@@ -48,20 +48,20 @@ export function CompanyOverview({ months, settings }: { months: OverviewMonth[];
 
   const stats = months.map((m) => {
     const scored = m.people.filter((p): p is { department: string; score: number } => p.score != null);
-    const count = (g: "A" | "B" | "C") => scored.filter((p) => gradeOf(p.score, settings) === g).length;
+    const { A: a, B: b, C: c } = countGrades(scored.map((p) => p.score), settings);
     const pctOf = (n: number) => (scored.length ? (n / scored.length) * 100 : null);
     const depts = new Map<string, number[]>();
     for (const p of scored) depts.set(p.department, [...(depts.get(p.department) ?? []), p.score]);
     return {
       total: m.people.length,
       scored: scored.length,
-      a: count("A"),
-      b: count("B"),
-      c: count("C"),
+      a,
+      b,
+      c,
       avg: scored.length ? scored.reduce((s, p) => s + p.score, 0) / scored.length : null,
-      aShare: pctOf(count("A")),
-      bShare: pctOf(count("B")),
-      cShare: pctOf(count("C")),
+      aShare: pctOf(a),
+      bShare: pctOf(b),
+      cShare: pctOf(c),
       dept: new Map([...depts].map(([d, xs]) => [d, xs.reduce((s, x) => s + x, 0) / xs.length])),
     };
   });

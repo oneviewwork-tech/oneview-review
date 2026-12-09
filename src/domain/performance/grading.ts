@@ -51,6 +51,14 @@ export function bandOf(percent: number, s: GradeSettings): { grade: Grade; label
   return { grade, label: GRADE_LABEL[grade], range: gradeRange(grade, s) };
 }
 
+export function countGrades(scores: readonly (number | null)[], settings: GradeSettings): Record<Grade, number> {
+  const counts = { A: 0, B: 0, C: 0 };
+  for (const score of scores) {
+    if (score !== null) counts[gradeOf(score, settings)]++;
+  }
+  return counts;
+}
+
 export const healthOf = (percent: number, s: GradeSettings): Health =>
   percent >= s.healthHigh ? "HIGH" : percent >= s.healthStable ? "STABLE" : percent >= s.healthImproving ? "IMPROVING" : "AT_RISK";
 

@@ -39,7 +39,7 @@ import { canEditScores, mayDecide, type ReviewState } from "@/domain/performance
 import { groupBy, partPercents, percentOf, scoreGroup, viewerLevel, type RollupRow } from "@/domain/performance/rollup";
 import { formatPeriodValue, formatReviewPeriod, parseReviewPeriod, selectablePeriods } from "@/domain/review/period";
 import { cn } from "@/lib/utils";
-import { bandOf } from "@/domain/performance/grading";
+import { bandOf, countGrades, GRADE_LABEL, gradeRange } from "@/domain/performance/grading";
 
 const ATTENTION_BELOW = 70;
 
@@ -191,6 +191,8 @@ export default async function PerformanceDashboardPage({
   const ranked = scored
     .map((r) => ({ r, percent: percentOf(r) }))
     .filter((x): x is { r: TeamRow; percent: number } => x.percent !== null);
+  const playerCounts = countGrades(rollup.map(percentOf), settings);
+  const ratedPeople = playerCounts.A + playerCounts.B + playerCounts.C;
   const attention = ranked.filter((x) => x.percent < ATTENTION_BELOW).sort((a, b) => a.percent - b.percent);
   const leaders = [...ranked].sort((a, b) => b.percent - a.percent).slice(0, 5);
   const personHref = (r: TeamRow) => `/performance/people/${r.employeeId}?period=${periodValue}`;
@@ -557,42 +559,34 @@ export default async function PerformanceDashboardPage({
               delta={delta}
             />
 
-            {level === "team" ? (
-              <Panel>
-                <p className="text-lg font-semibold">How the team is doing</p>
-                <p className="text-sm text-muted-foreground">Scored people by month score (out of 100)</p>
-                <div className="mt-5 space-y-4">
-                  {(
-                    [
-                      ["A · High Performer (≥ 85)", ranked.filter((x) => x.percent >= 85).length, "violet"],
-                      ["B · Stable Performer (70–84)", ranked.filter((x) => x.percent >= 70 && x.percent < 85).length, "blue"],
-                      [`C · Needs Improvement (< ${ATTENTION_BELOW})`, attention.length, "pink"],
-                    ] as const
-                  ).map(([label, n, tone]) => (
+            <Panel>
+              <p className="text-lg font-semibold">{level === "department" ? "Department player ratings" : "Team player ratings"}</p>
+              <p className="text-sm text-muted-foreground">Confirmed scores for {formatReviewPeriod(period)}</p>
+              <div className="mt-5 space-y-4">
+                {([["A", "violet"], ["B", "blue"], ["C", "pink"]] as const).map(([grade, tone]) => {
+                  const count = playerCounts[grade];
+                  return (
                     <ProgressPill
-                      key={label}
-                      label={label}
-                      percent={pct(n, ranked.length)}
-                      display={`${n} ${n === 1 ? "person" : "people"}`}
+                      key={grade}
+                      label={`${grade} players · ${GRADE_LABEL[grade]} (${gradeRange(grade, settings)})`}
+                      percent={pct(count, ratedPeople)}
+                      display={`${count} ${count === 1 ? "person" : "people"}`}
                       tone={tone}
                     />
-                  ))}
-                </div>
-              </Panel>
-            ) : (
-              <BreakdownPanel
-                title={level === "organization" ? "Scores by level" : "Teams in your department"}
-                subtitle={
-                  level === "organization"
-                    ? "Each group's score, best first. Use the filters to focus on one organization or department."
-                    : "Each team's score, best first."
-                }
-                sections={sections}
-              />
-            )}
+                  );
+                })}
+              </div>
+              {ratedPeople === 0 && <p className="mt-4 text-sm text-muted-foreground">No confirmed scores for this month.</p>}
+            </Panel>
 
             <StatusList title="Scored this month" done={scored.length} total={rows.length} items={statusItems} />
           </div>
+
+          {level === "department" && sections.length > 0 && (
+            <div className="mt-5">
+              <BreakdownPanel title="Teams in your department" subtitle="Each team's score, best first." sections={sections} />
+            </div>
+          )}
 
           {/* The two short lists stack beside the KRA panel, so the row's height balances. */}
           <div className="mt-5 grid gap-5 lg:grid-cols-3 phone:grid-cols-1">
