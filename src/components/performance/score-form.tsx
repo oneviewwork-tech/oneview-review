@@ -441,7 +441,20 @@ function WeekFields({
                       max={k.mode === "RATING" ? k.maxPoints : undefined}
                       placeholder={k.mode === "RATING" ? `0–${formatPoints(k.maxPoints)}` : "actual"}
                       value={values[k.id] ?? ""}
-                      onChange={(e) => setValues((prev) => ({ ...prev, [k.id]: e.target.value }))}
+                      onChange={(e) => {
+                        // The max/min attributes only affect the stepper and
+                        // :invalid styling - a browser still lets someone
+                        // type 77 into a 15-point field. Clamp as they type
+                        // instead of waiting for the server to reject it on
+                        // save.
+                        let raw = e.target.value;
+                        const n = Number(raw);
+                        if (raw !== "" && Number.isFinite(n)) {
+                          if (k.mode === "RATING" && n > k.maxPoints) raw = String(k.maxPoints);
+                          else if (n < 0) raw = "0";
+                        }
+                        setValues((prev) => ({ ...prev, [k.id]: raw }));
+                      }}
                       onKeyDown={(e) => {
                         // Enter would otherwise submit the whole week as-is,
                         // even with other fields still blank - jump to the
